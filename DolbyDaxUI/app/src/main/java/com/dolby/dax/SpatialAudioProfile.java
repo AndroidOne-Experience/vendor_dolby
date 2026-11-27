@@ -69,7 +69,11 @@ public final class SpatialAudioProfile {
                 if (!isBluetoothDeviceType(type)) continue;
                 String address = deviceAddress(route);
                 for (Object enabled : enabledDevices) {
-                    if (type == deviceType(enabled) && address.equals(deviceAddress(enabled))) {
+                    int enabledType = deviceType(enabled);
+                    if (!isBluetoothDeviceType(enabledType)) continue;
+                    String enabledAddress = deviceAddress(enabled);
+                    if ((type == enabledType && address.equalsIgnoreCase(enabledAddress))
+                            || (!address.isEmpty() && address.equalsIgnoreCase(enabledAddress))) {
                         return true;
                     }
                 }
@@ -172,19 +176,17 @@ public final class SpatialAudioProfile {
         apply(context, profile, true);
     }
 
-    /** A Dolby power command affects spatialization only for the Bluetooth spatial profile. */
+    /** A Dolby power command affects spatialization and keeps BT Spatializer feature state synced. */
     public static void applyDolbyPower(Context context, DolbyAudioEffect effect) {
         if (context == null || effect == null || !isSupported()) return;
         try {
-            if (effect.getProfile() == ID) {
-                apply(context, ID, effect.getDsOn() && isBluetoothMediaRouteActive(context));
-            }
+            apply(context, effect.getProfile(), effect.getDsOn());
         } catch (RuntimeException e) {
             Log.w("SpatialAudioProfile", "Cannot apply Dolby power to Bluetooth spatial audio", e);
         }
     }
 
-    private static void apply(Context context, int profile, boolean dolbyEnabled) {
+    public static void apply(Context context, int profile, boolean dolbyEnabled) {
         if (!isSupported() || !isVisible(profile)) return;
         try {
             Spatializer spatializer = getSpatializer(context);

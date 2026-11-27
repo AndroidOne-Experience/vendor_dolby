@@ -1445,7 +1445,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
                     if (dolbyAudioEffect.getProfile() != i) {
                         dolbyAudioEffect.setProfile(i);
                     }
-                    SpatialAudioProfile.apply(this, i);
+                    SpatialAudioProfile.apply(this, i, dolbyAudioEffect.getDsOn());
                     DaxService.notifyProfileSelected(this, i, SpatialAudioProfile.getActiveMediaRoute(this));
                     return;
                 }

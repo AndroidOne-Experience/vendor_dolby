@@ -19,6 +19,7 @@ final class DaxSettings {
             IEQ_PRESET, DIALOG_ENHANCEMENT_AMOUNT, GEQ_BAND_GAINS
     };
     private static final String KEY_ACTIVE_ROUTE = "active_route";
+    private static final String KEY_LAST_NON_SPATIAL_BT = "last_non_spatial_bt_profile";
     private final Context storage;
 
     DaxSettings(Context context) { storage = context.createDeviceProtectedStorageContext(); }
@@ -44,6 +45,7 @@ final class DaxSettings {
                 .putInt("profile", initialForRoute)
                 .putBoolean("power", power)
                 .putInt("last_non_spatial_profile", 0)
+                .putInt(KEY_LAST_NON_SPATIAL_BT, 0)
                 .putInt(KEY_ACTIVE_ROUTE, route)
                 .putInt(routeKey(SpatialAudioProfile.ROUTE_SPEAKER), 0)
                 .putInt(routeKey(SpatialAudioProfile.ROUTE_WIRED), 0)
@@ -128,7 +130,11 @@ final class DaxSettings {
         if (!SpatialAudioProfile.isProfileAllowedForRoute(profile, route)) {
             return;
         }
-        prefs(user).edit().putInt(routeKey(route), profile).apply();
+        SharedPreferences.Editor editor = prefs(user).edit().putInt(routeKey(route), profile);
+        if (route == SpatialAudioProfile.ROUTE_BLUETOOTH && profile < SpatialAudioProfile.ID) {
+            editor.putInt(KEY_LAST_NON_SPATIAL_BT, profile);
+        }
+        editor.apply();
     }
 
     int getProfileForRoute(int user, int route, int profileCount) {
@@ -152,6 +158,7 @@ final class DaxSettings {
         prefs(user).edit()
                 .putInt("profile", 0)
                 .putInt("last_non_spatial_profile", 0)
+                .putInt(KEY_LAST_NON_SPATIAL_BT, 0)
                 .putInt(KEY_ACTIVE_ROUTE, currentRoute)
                 .putInt(routeKey(SpatialAudioProfile.ROUTE_SPEAKER), 0)
                 .putInt(routeKey(SpatialAudioProfile.ROUTE_WIRED), 0)
@@ -164,6 +171,9 @@ final class DaxSettings {
         editor.putInt(KEY_ACTIVE_ROUTE, route);
         if (profile >= 0 && profile < SpatialAudioProfile.ID) {
             editor.putInt("last_non_spatial_profile", profile);
+            if (route == SpatialAudioProfile.ROUTE_BLUETOOTH) {
+                editor.putInt(KEY_LAST_NON_SPATIAL_BT, profile);
+            }
         }
         if (SpatialAudioProfile.isProfileAllowedForRoute(profile, route)) {
             editor.putInt(routeKey(route), profile);
@@ -172,8 +182,7 @@ final class DaxSettings {
 
     int lastNonSpatialProfile(int user, int profileCount) {
         SharedPreferences saved = prefs(user);
-        int profile = saved.getInt("last_non_spatial_profile", saved.getInt("profile", 0));
-        // Older installations may have no non-spatial history yet.
+        int profile = saved.getInt(KEY_LAST_NON_SPATIAL_BT, 0);
         return profile >= 0 && profile < Math.min(SpatialAudioProfile.ID, profileCount)
                 ? profile : 0;
     }
