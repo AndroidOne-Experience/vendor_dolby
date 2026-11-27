@@ -764,6 +764,19 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         }
         this.mDrawerToggle.setDrawerIndicatorEnabled(false);
         this.mDrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
+        if (this.mTabletLayout) {
+            FragMainContent main = getMainContentFragment();
+            if (main != null && main.isAdded()) {
+                FragProfilePanel panel = (FragProfilePanel) main.getChildFragmentManager()
+                        .findFragmentById(R.id.fragProfilePanelTablet);
+                if (panel != null && panel.getView() != null) {
+                    View geqView = panel.getView().findViewById(R.id.geqView);
+                    if (geqView != null) {
+                        geqView.invalidate();
+                    }
+                }
+            }
+        }
     }
 
     private void applyEditorChrome(int profile) {

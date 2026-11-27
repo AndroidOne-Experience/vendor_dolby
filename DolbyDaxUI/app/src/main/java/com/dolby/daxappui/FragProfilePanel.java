@@ -4,6 +4,7 @@ import com.dolby.dax.SpatialAudioProfile;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.PorterDuff;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
@@ -148,6 +149,7 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
             geqView.invalidate();
         }
         updateGeqLockButton(view);
+        updateGeqValuesButton(view);
     }
 
     @Override // android.support.v4.app.Fragment
@@ -357,6 +359,7 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
             this.mdeSwitch.setOnCheckedChangeListener(this);
         }
         updateGeqLockButton(inflate);
+        updateGeqValuesButton(inflate);
         updateSpatialAudioAvailability(inflate);
         return inflate;
     }
@@ -371,6 +374,16 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
         return getActivity() != null ? getActivity().findViewById(R.id.editorLockButton) : null;
     }
 
+    private View findValuesButton(View root) {
+        if (root != null) {
+            View local = root.findViewById(R.id.geqValuesButton);
+            if (local != null) {
+                return local;
+            }
+        }
+        return getActivity() != null ? getActivity().findViewById(R.id.editorValuesButton) : null;
+    }
+
     private View findResetButton(View root) {
         if (root != null) {
             View local = root.findViewById(R.id.profileResetButton);
@@ -382,6 +395,10 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
     }
 
     private void bindToolbarActionButtons(View root) {
+        View valuesButton = findValuesButton(root);
+        if (valuesButton != null) {
+            valuesButton.setOnClickListener(this);
+        }
         View lockButton = findLockButton(root);
         if (lockButton != null) {
             lockButton.setOnClickListener(this);
@@ -432,8 +449,15 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
         View root = getView();
         bindToolbarActionButtons(root);
         updateGeqLockButton(root);
+        updateGeqValuesButton(root);
         updateResetButtonState(root, this.mNum);
         updateSpatialAudioAvailability(root);
+        if (root != null) {
+            View geqView = root.findViewById(R.id.geqView);
+            if (geqView != null) {
+                geqView.invalidate();
+            }
+        }
     }
 
     @Override
@@ -458,10 +482,44 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
         boolean locked = geqView.isInteractionLocked();
         lockButton.setSelected(locked);
         if (lockButton instanceof ImageView) {
-            ((ImageView) lockButton).setImageResource(locked ? R.drawable.ic_eq_lock : R.drawable.ic_eq_unlock);
+            ImageView lockImage = (ImageView) lockButton;
+            lockImage.setImageResource(locked ? R.drawable.ic_eq_lock : R.drawable.ic_eq_unlock);
+            Context ctx = getContext() != null ? getContext() : this.mContext;
+            if (ctx != null) {
+                int iconColor = DAXApplication.resolveThemeColor(ctx,
+                        locked ? R.attr.m3OnPrimary : R.attr.m3OnSurface,
+                        locked ? R.color.m3OnPrimary : R.color.m3OnSurface);
+                lockImage.setColorFilter(iconColor, PorterDuff.Mode.SRC_IN);
+            }
         }
         lockButton.setContentDescription(getString(locked ? R.string.unlock_equalizer : R.string.lock_equalizer));
         updateProfileLockControls(root, locked);
+    }
+
+    private void updateGeqValuesButton(View root) {
+        if (root == null) {
+            return;
+        }
+        GeqView geqView = (GeqView) root.findViewById(R.id.geqView);
+        View valuesButton = findValuesButton(root);
+        if (geqView == null || valuesButton == null) {
+            return;
+        }
+        valuesButton.setVisibility(View.VISIBLE);
+        boolean showValues = geqView.isShowGainValues();
+        valuesButton.setSelected(showValues);
+        if (valuesButton instanceof ImageView) {
+            ImageView valuesImage = (ImageView) valuesButton;
+            valuesImage.setImageResource(R.drawable.ic_eq_values);
+            Context ctx = getContext() != null ? getContext() : this.mContext;
+            if (ctx != null) {
+                int iconColor = DAXApplication.resolveThemeColor(ctx,
+                        showValues ? R.attr.m3OnPrimary : R.attr.m3OnSurface,
+                        showValues ? R.color.m3OnPrimary : R.color.m3OnSurface);
+                valuesImage.setColorFilter(iconColor, PorterDuff.Mode.SRC_IN);
+            }
+        }
+        valuesButton.setContentDescription(getString(showValues ? R.string.hide_eq_values : R.string.show_eq_values));
     }
 
     @android.annotation.SuppressLint("ClickableViewAccessibility")
@@ -535,6 +593,19 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
         updateGeqLockButton(root);
     }
 
+    private void toggleGeqValues() {
+        View root = getView();
+        if (root == null) {
+            return;
+        }
+        GeqView geqView = (GeqView) root.findViewById(R.id.geqView);
+        if (geqView == null) {
+            return;
+        }
+        geqView.setShowGainValues(!geqView.isShowGainValues());
+        updateGeqValuesButton(root);
+    }
+
     @Override // android.view.View.OnClickListener
     public void onClick(View view) {
         if (view == null) {
@@ -543,6 +614,10 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
         int clickedId = view.getId();
         if (clickedId == R.id.geqLockButton || clickedId == R.id.editorLockButton) {
             toggleGeqLock();
+            return;
+        }
+        if (clickedId == R.id.geqValuesButton || clickedId == R.id.editorValuesButton) {
+            toggleGeqValues();
             return;
         }
         IDsFragObserver iDsFragObserver = this.mFObserver;
@@ -677,6 +752,7 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
             geqView.onUpdateGeqData();
         }
         updateGeqLockButton(view);
+        updateGeqValuesButton(view);
         updateResetButtonState(i);
         this.mvlState = DsClientSettings.INSTANCE.getVolumeLevelerOn(this.mFObserver);
         if (this.mvlSwitch != null) {

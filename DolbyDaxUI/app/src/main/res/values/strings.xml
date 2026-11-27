@@ -75,6 +75,12 @@
     <string name="theme_color_amber" translatable="false">Amber</string>
     <string name="theme_color_crimson" translatable="false">Crimson</string>
     <string name="theme_color_monochrome" translatable="false">Monochrome</string>
+    <string name="settings_eq_style" translatable="false">Equalizer Style</string>
+    <string name="eq_style_spline_curve" translatable="false">Spline Curve</string>
+    <string name="eq_style_pill_sliders" translatable="false">Pill Sliders</string>
+    <string name="eq_style_capsule_bars" translatable="false">Capsule Bars</string>
+    <string name="show_eq_values" translatable="false">Show EQ values</string>
+    <string name="hide_eq_values" translatable="false">Hide EQ values</string>
     <string name="settings_description" translatable="false">Customize your Dolby Atmos app preferences.</string>
     <string name="settings_explore_summary" translatable="false">Learn how multidimensional sound works</string>
     <string name="settings_launcher_summary" translatable="false">Hide Dolby icon from your app drawer</string>
