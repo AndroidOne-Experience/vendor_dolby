@@ -15,6 +15,10 @@ import java.util.List;
 /** Native profile IDs remain independent of the order of the visible tabs. */
 public final class SpatialAudioProfile {
     public static final int ID = 4;
+    public static final int ROUTE_SPEAKER = 0;
+    public static final int ROUTE_WIRED = 1;
+    public static final int ROUTE_BLUETOOTH = 2;
+
     private SpatialAudioProfile() {}
 
     public static boolean isSupported() {
@@ -25,6 +29,9 @@ public final class SpatialAudioProfile {
 
     public static int count() { return isSupported() ? 5 : 4; }
     public static boolean isVisible(int profile) { return profile >= 0 && profile < count(); }
+    public static boolean isProfileAllowedForRoute(int profile, int route) {
+        return isVisible(profile) && (profile != ID || route == ROUTE_BLUETOOTH);
+    }
     public static int fromPosition(int position) {
         return isSupported() ? (position == 0 ? ID : position - 1) : position;
     }
@@ -99,6 +106,68 @@ public final class SpatialAudioProfile {
         return false;
     }
 
+    /**
+     * Determines the currently active media output route:
+     * {@link #ROUTE_BLUETOOTH}, {@link #ROUTE_WIRED}, or {@link #ROUTE_SPEAKER}.
+     */
+    public static int getActiveMediaRoute(Context context) {
+        if (context == null) return ROUTE_SPEAKER;
+        try {
+            AudioManager manager = context.getSystemService(AudioManager.class);
+            if (manager == null) return ROUTE_SPEAKER;
+            AudioAttributes media = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA).build();
+            List<?> routes = null;
+            try {
+                routes = (List<?>) AudioManager.class.getMethod("getAudioDevicesForAttributes",
+                        AudioAttributes.class).invoke(manager, media);
+            } catch (NoSuchMethodException e) {
+                try {
+                    routes = (List<?>) AudioManager.class.getMethod("getDevicesForAttributes",
+                            AudioAttributes.class).invoke(manager, media);
+                } catch (NoSuchMethodException ignored) {}
+            }
+            if (routes != null && !routes.isEmpty()) {
+                boolean hasWired = false;
+                for (Object route : routes) {
+                    int type = deviceType(route);
+                    if (isBluetoothDeviceType(type)) {
+                        return ROUTE_BLUETOOTH;
+                    }
+                    if (isWiredOrAuxDeviceType(type)) {
+                        hasWired = true;
+                    }
+                }
+                return hasWired ? ROUTE_WIRED : ROUTE_SPEAKER;
+            }
+            boolean hasBt = false;
+            boolean hasWired = false;
+            for (AudioDeviceInfo device : manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                int type = device.getType();
+                if (isBluetoothDeviceType(type)) {
+                    hasBt = true;
+                } else if (isWiredOrAuxDeviceType(type)) {
+                    hasWired = true;
+                }
+            }
+            if (hasWired) return ROUTE_WIRED;
+            if (hasBt) return ROUTE_BLUETOOTH;
+            return ROUTE_SPEAKER;
+        } catch (Exception e) {
+            Log.w("SpatialAudioProfile", "Cannot query active media route", unwrap(e));
+        }
+        return ROUTE_SPEAKER;
+    }
+
+    /**
+     * Checks whether media audio is actively routed to a Bluetooth output device.
+     * When both Bluetooth and a wired/USB headset are connected and media routes to wired,
+     * this returns false.
+     */
+    public static boolean isBluetoothMediaRouteActive(Context context) {
+        return getActiveMediaRoute(context) == ROUTE_BLUETOOTH;
+    }
+
     public static void apply(Context context, int profile) {
         apply(context, profile, true);
     }
@@ -107,8 +176,8 @@ public final class SpatialAudioProfile {
     public static void applyDolbyPower(Context context, DolbyAudioEffect effect) {
         if (context == null || effect == null || !isSupported()) return;
         try {
-            if (effect.getProfile() == ID && isBluetoothAudioConnected(context)) {
-                apply(context, ID, effect.getDsOn());
+            if (effect.getProfile() == ID) {
+                apply(context, ID, effect.getDsOn() && isBluetoothMediaRouteActive(context));
             }
         } catch (RuntimeException e) {
             Log.w("SpatialAudioProfile", "Cannot apply Dolby power to Bluetooth spatial audio", e);
@@ -121,11 +190,12 @@ public final class SpatialAudioProfile {
             Spatializer spatializer = getSpatializer(context);
             if (spatializer == null) return;
             boolean connected = isBluetoothAudioConnected(context);
+            boolean routeActive = isBluetoothMediaRouteActive(context);
             AudioManager manager = context.getSystemService(AudioManager.class);
             if (manager != null) {
                 for (AudioDeviceInfo device : manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
                     if (!isBluetoothDeviceType(device.getType())) continue;
-                    if (profile == ID && dolbyEnabled) addCompatibleAudioDevice(spatializer, device);
+                    if (profile == ID && dolbyEnabled && routeActive) addCompatibleAudioDevice(spatializer, device);
                     else removeCompatibleAudioDevice(spatializer, device);
                 }
             }
@@ -135,6 +205,25 @@ public final class SpatialAudioProfile {
             setSpatializerEnabled(spatializer, connected);
         } catch (Exception e) {
             Log.w("SpatialAudioProfile", "Cannot apply spatial state for profile " + profile, unwrap(e));
+        }
+    }
+
+    private static boolean isWiredOrAuxDeviceType(int type) {
+        switch (type) {
+            case AudioDeviceInfo.TYPE_WIRED_HEADSET:
+            case AudioDeviceInfo.TYPE_WIRED_HEADPHONES:
+            case AudioDeviceInfo.TYPE_LINE_ANALOG:
+            case AudioDeviceInfo.TYPE_LINE_DIGITAL:
+            case AudioDeviceInfo.TYPE_USB_DEVICE:
+            case AudioDeviceInfo.TYPE_USB_ACCESSORY:
+            case AudioDeviceInfo.TYPE_USB_HEADSET:
+            case AudioDeviceInfo.TYPE_AUX_LINE:
+            case AudioDeviceInfo.TYPE_HDMI:
+            case AudioDeviceInfo.TYPE_HDMI_ARC:
+            case AudioDeviceInfo.TYPE_HDMI_EARC:
+                return true;
+            default:
+                return false;
         }
     }
 

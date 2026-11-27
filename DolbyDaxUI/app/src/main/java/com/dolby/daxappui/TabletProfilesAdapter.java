@@ -12,7 +12,7 @@ import android.widget.TextView;
 
 class TabletProfilesAdapter extends BaseAdapter {
     private final Context mContext;
-    private int mSelectedProfile = SpatialAudioProfile.toPosition(3);
+    private int mSelectedProfile = SpatialAudioProfile.toPosition(0);
     private final String[] mProfileNames = DAXApplication.getInstance().getProfileNames();
     private final Profile[] mProfiles = new Profile[SpatialAudioProfile.count()];
 
@@ -49,7 +49,16 @@ class TabletProfilesAdapter extends BaseAdapter {
     public Profile getItem(int i) {
         return this.mProfiles[i];
     }
-@Override // android.widget.Adapter
+    @Override
+    public boolean isEnabled(int position) {
+        int profile = SpatialAudioProfile.fromPosition(position);
+        if (profile == SpatialAudioProfile.ID) {
+            return SpatialAudioProfile.isBluetoothMediaRouteActive(this.mContext);
+        }
+        return true;
+    }
+
+    @Override // android.widget.Adapter
     public View getView(int i, View view, ViewGroup viewGroup) {
         Holder holder;
         if (view == null) {
@@ -62,6 +71,8 @@ class TabletProfilesAdapter extends BaseAdapter {
         } else {
             holder = (Holder) view.getTag();
         }
+        boolean enabled = isEnabled(i);
+        view.setAlpha(enabled ? 1.0f : 0.45f);
         holder.title.setText(this.mProfileNames[i]);
         holder.imageView.setImageResource(this.mProfiles[i].getIcon(i == this.mSelectedProfile));
         holder.title.setTextColor(DAXApplication.resolveThemeColor(

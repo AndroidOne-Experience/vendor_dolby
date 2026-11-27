@@ -18,6 +18,7 @@ final class DaxSettings {
     private static final int[] PARAMETERS = {
             IEQ_PRESET, DIALOG_ENHANCEMENT_AMOUNT, GEQ_BAND_GAINS
     };
+    private static final String KEY_ACTIVE_ROUTE = "active_route";
     private final Context storage;
 
     DaxSettings(Context context) { storage = context.createDeviceProtectedStorageContext(); }
@@ -26,22 +27,34 @@ final class DaxSettings {
         return storage.getSharedPreferences("dax_user_" + user, Context.MODE_PRIVATE);
     }
 
+    private static String routeKey(int route) {
+        return "route_profile_" + route;
+    }
+
     void remove(int user) { storage.deleteSharedPreferences("dax_user_" + user); }
 
     boolean hasSavedProfile(int user) { return prefs(user).contains("profile"); }
 
-    void initializeSelection(DolbyAudioEffect effect, int user, int profile) {
+    void initializeSelection(DolbyAudioEffect effect, int user, int profile, int route) {
         boolean power = profile == SpatialAudioProfile.ID || effect.getDsOn();
+        int initialForRoute = SpatialAudioProfile.isProfileAllowedForRoute(profile, route) ? profile : 0;
         // Save the intended selection before applying it so a backend retry restores
         // the same first-run choice rather than the native engine's initial profile.
-        prefs(user).edit().putInt("profile", profile).putBoolean("power", power)
-                .putInt("last_non_spatial_profile", 0).apply();
+        SharedPreferences.Editor editor = prefs(user).edit()
+                .putInt("profile", initialForRoute)
+                .putBoolean("power", power)
+                .putInt("last_non_spatial_profile", 0)
+                .putInt(KEY_ACTIVE_ROUTE, route)
+                .putInt(routeKey(SpatialAudioProfile.ROUTE_SPEAKER), 0)
+                .putInt(routeKey(SpatialAudioProfile.ROUTE_WIRED), 0)
+                .putInt(routeKey(SpatialAudioProfile.ROUTE_BLUETOOTH), 0);
+        editor.putInt(routeKey(route), initialForRoute).apply();
         if (power != effect.getDsOn()) effect.setDsOn(power);
-        if (effect.getProfile() != profile) effect.setProfile(profile);
+        if (effect.getProfile() != initialForRoute) effect.setProfile(initialForRoute);
     }
 
     /** Returns true when native state was captured and must not be replayed. */
-    boolean initialize(DolbyAudioEffect effect, int user) {
+    boolean initialize(DolbyAudioEffect effect, int user, int currentRoute) {
         SharedPreferences defaults = prefs(-1);
         if (defaults.getInt("schema_version", 0) == SCHEMA_VERSION) {
             // Extend existing defaults without discarding the user's four Dolby profiles.
@@ -57,18 +70,18 @@ final class DaxSettings {
         // Version 1 persisted parameters the OEM service never restored. Discard that
         // state and establish a clean baseline without writing anything back to SWDAP.
         SharedPreferences.Editor defaultEditor = defaults.edit().clear();
-        snapshot(effect, defaultEditor);
+        snapshot(effect, defaultEditor, currentRoute);
         defaultEditor.putInt("schema_version", SCHEMA_VERSION).apply();
 
         SharedPreferences.Editor userEditor = prefs(user).edit().clear();
-        snapshot(effect, userEditor);
+        snapshot(effect, userEditor, currentRoute);
         userEditor.apply();
         return true;
     }
 
-    private void snapshot(DolbyAudioEffect effect, SharedPreferences.Editor editor) {
+    private void snapshot(DolbyAudioEffect effect, SharedPreferences.Editor editor, int route) {
         editor.putBoolean("power", effect.getDsOn());
-        putProfile(editor, effect.getProfile());
+        putProfile(editor, effect.getProfile(), route);
         for (int profile = 0; profile < Math.min(SpatialAudioProfile.count(), effect.getNumOfProfiles()); profile++) {
             snapshotProfile(effect, editor, profile);
         }
@@ -89,13 +102,13 @@ final class DaxSettings {
         }
     }
 
-    void save(DolbyAudioEffect effect, int user, DapUpdate update) {
+    void save(DolbyAudioEffect effect, int user, DapUpdate update, int route) {
         SharedPreferences.Editor editor = prefs(user).edit();
         if ("ds_state_change".equals(update.event)) {
             editor.putBoolean("power", update.value > 0);
         } else if ("profile_change".equals(update.event)) {
             if (update.value < 0 || update.value >= Math.min(SpatialAudioProfile.count(), effect.getNumOfProfiles())) return;
-            putProfile(editor, update.value);
+            putProfile(editor, update.value, route);
         } else {
             if (update.value < 0 || update.value >= Math.min(SpatialAudioProfile.count(), effect.getNumOfProfiles())) return;
             // Read the actual post-reset values, not guessed defaults.
@@ -104,17 +117,56 @@ final class DaxSettings {
         editor.apply();
     }
 
-    void saveSelection(DolbyAudioEffect effect, int user) {
+    void saveSelection(DolbyAudioEffect effect, int user, int route) {
         SharedPreferences.Editor editor = prefs(user).edit();
         editor.putBoolean("power", effect.getDsOn());
-        putProfile(editor, effect.getProfile());
+        putProfile(editor, effect.getProfile(), route);
         editor.apply();
     }
 
-    private static void putProfile(SharedPreferences.Editor editor, int profile) {
+    void saveRouteProfile(int user, int route, int profile) {
+        if (!SpatialAudioProfile.isProfileAllowedForRoute(profile, route)) {
+            return;
+        }
+        prefs(user).edit().putInt(routeKey(route), profile).apply();
+    }
+
+    int getProfileForRoute(int user, int route, int profileCount) {
+        int profile = prefs(user).getInt(routeKey(route), 0);
+        if (profile >= 0 && profile < profileCount
+                && SpatialAudioProfile.isProfileAllowedForRoute(profile, route)) {
+            return profile;
+        }
+        return 0;
+    }
+
+    int getSavedRoute(int user, int fallbackRoute) {
+        return prefs(user).getInt(KEY_ACTIVE_ROUTE, fallbackRoute);
+    }
+
+    void saveActiveRoute(int user, int route) {
+        prefs(user).edit().putInt(KEY_ACTIVE_ROUTE, route).apply();
+    }
+
+    void resetRouteProfiles(int user, int currentRoute) {
+        prefs(user).edit()
+                .putInt("profile", 0)
+                .putInt("last_non_spatial_profile", 0)
+                .putInt(KEY_ACTIVE_ROUTE, currentRoute)
+                .putInt(routeKey(SpatialAudioProfile.ROUTE_SPEAKER), 0)
+                .putInt(routeKey(SpatialAudioProfile.ROUTE_WIRED), 0)
+                .putInt(routeKey(SpatialAudioProfile.ROUTE_BLUETOOTH), 0)
+                .apply();
+    }
+
+    private static void putProfile(SharedPreferences.Editor editor, int profile, int route) {
         editor.putInt("profile", profile);
+        editor.putInt(KEY_ACTIVE_ROUTE, route);
         if (profile >= 0 && profile < SpatialAudioProfile.ID) {
             editor.putInt("last_non_spatial_profile", profile);
+        }
+        if (SpatialAudioProfile.isProfileAllowedForRoute(profile, route)) {
+            editor.putInt(routeKey(route), profile);
         }
     }
 
@@ -126,13 +178,13 @@ final class DaxSettings {
                 ? profile : 0;
     }
 
-    void saveAll(DolbyAudioEffect effect, int user) {
+    void saveAll(DolbyAudioEffect effect, int user, int route) {
         SharedPreferences.Editor editor = prefs(user).edit();
-        snapshot(effect, editor);
+        snapshot(effect, editor, route);
         editor.apply();
     }
 
-    void restore(DolbyAudioEffect effect, int user) {
+    void restore(DolbyAudioEffect effect, int user, int currentRoute) {
         SharedPreferences saved = prefs(user);
         SharedPreferences defaults = prefs(-1);
         if (defaults.getInt("schema_version", 0) != SCHEMA_VERSION) return;
@@ -161,8 +213,27 @@ final class DaxSettings {
         // The decompiled OEM service lets SWDAP finish applying profile parameters
         // before selecting the active profile.
         SystemClock.sleep(300);
-        int profile = saved.getInt("profile", defaults.getInt("profile", 0));
-        if (profile >= 0 && profile < count) effect.setProfile(profile);
+        int savedRoute = getSavedRoute(user, currentRoute);
+        int savedProfile = saved.getInt("profile", defaults.getInt("profile", 0));
+        if (savedRoute != currentRoute) {
+            saveRouteProfile(user, savedRoute, savedProfile);
+        }
+        int profile = getProfileForRoute(user, currentRoute, count);
+        if (savedRoute == currentRoute
+                && !saved.contains(routeKey(currentRoute))
+                && savedProfile >= 0
+                && savedProfile < count
+                && SpatialAudioProfile.isProfileAllowedForRoute(savedProfile, currentRoute)) {
+            profile = savedProfile;
+        }
+        if (profile >= 0 && profile < count) {
+            effect.setProfile(profile);
+            saved.edit()
+                    .putInt("profile", profile)
+                    .putInt(KEY_ACTIVE_ROUTE, currentRoute)
+                    .putInt(routeKey(currentRoute), profile)
+                    .apply();
+        }
     }
 
     private static boolean isPersistedForProfile(int profile, int param) {

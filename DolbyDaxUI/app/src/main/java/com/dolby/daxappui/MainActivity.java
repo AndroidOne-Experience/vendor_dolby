@@ -237,6 +237,10 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             if (update) {
                 if (!deviceAlreadySelected) mDevice = getActiveDevices();
                 setGeqViewEnabled();
+                refreshSpatialAudioRouteState();
+                if (mHandler != null) {
+                    mHandler.postDelayed(MainActivity.this::refreshSpatialAudioRouteState, 200L);
+                }
             }
         }
     };
@@ -286,10 +290,17 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
                 releaseDolbyAudio();
             }
         }
+        int profile = i;
+        if (SpatialAudioProfile.isSupported()
+                && profile == SpatialAudioProfile.ID
+                && !SpatialAudioProfile.isBluetoothMediaRouteActive(this)) {
+            chooseProfile(0);
+            profile = 0;
+        }
         FragProfilePanel editorPanel = getActiveProfileEditor();
         if (editorPanel != null) {
-            editorPanel.updateProfilePanel(i);
-            updateEditorActionBarTitle(i);
+            editorPanel.updateProfilePanel(profile);
+            updateEditorActionBarTitle(profile);
             return;
         }
         if (getSupportFragmentManager().getBackStackEntryCount() != 0 || (fragMainContent = getMainContentFragment()) == null) {
@@ -297,12 +308,12 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         }
         FragProfilePresets fragProfilePresets = (FragProfilePresets) fragMainContent.getChildFragmentManager().findFragmentById(R.id.fragProfilePanel);
         if (fragProfilePresets != null) {
-            fragProfilePresets.updateProfileSettings(i);
+            fragProfilePresets.updateProfileSettings(profile);
         }
         if (!this.mTabletLayout || (fragProfilePanel = (FragProfilePanel) fragMainContent.getChildFragmentManager().findFragmentById(R.id.fragProfilePanelTablet)) == null) {
             return;
         }
-        fragProfilePanel.updateProfilePanel(i);
+        fragProfilePanel.updateProfilePanel(profile);
     }
 
     public int getActiveDevices() {
@@ -584,6 +595,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         } else {
             syncActiveEditorState();
         }
+        refreshSpatialAudioRouteState();
     }
 
     @Override // android.support.v7.app.AppCompatActivity, android.support.v4.app.FragmentActivity, android.app.Activity
@@ -887,6 +899,9 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         if (!SpatialAudioProfile.isVisible(profile) || this.mTabletLayout) {
             return;
         }
+        if (profile == SpatialAudioProfile.ID && !SpatialAudioProfile.isBluetoothMediaRouteActive(this)) {
+            return;
+        }
         DolbyAudioEffect effect = getDolbyAudioEffect();
         if (effect != null) {
             try {
@@ -1069,18 +1084,9 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             public void onClick(View view) {
                 DsClientSettings.INSTANCE.resetAllProfileSpecificSettings(MainActivity.this);
                 GeqView.clearAllInteractionLocks(MainActivity.this);
-                DolbyAudioEffect effect = MainActivity.this.getDolbyAudioEffect();
-                if (effect != null) {
-                    try {
-                        int activeProfile = effect.getProfile();
-                        if (SpatialAudioProfile.isVisible(activeProfile)) {
-                            MainActivity.this.profileSettingsChanged(activeProfile);
-                        }
-                    } catch (Exception e) {
-                        Log.w("MainActivity", "Error resetting profiles", e);
-                        MainActivity.this.releaseDolbyAudio();
-                    }
-                }
+                DaxService.notifyResetAllProfiles(MainActivity.this);
+                MainActivity.this.chooseProfile(0);
+                MainActivity.this.profileSettingsChanged(0);
                 dialog.dismiss();
             }
         });
@@ -1210,14 +1216,37 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         try {
             dsPowerChanged(dolbyAudioEffect.getDsOn());
             int profile = dolbyAudioEffect.getProfile();
-            if (!SpatialAudioProfile.isVisible(profile)) {
+            if (!SpatialAudioProfile.isVisible(profile)
+                    || (SpatialAudioProfile.isSupported()
+                    && profile == SpatialAudioProfile.ID
+                    && !SpatialAudioProfile.isBluetoothMediaRouteActive(this))) {
+                chooseProfile(0);
                 profile = 0;
             }
-            // A disconnected Bluetooth device disables spatialization, not the selected profile.
-            // Refreshing/resuming the UI must not overwrite a change made in Settings.
             profileSettingsChanged(profile);
         } catch (Exception e) {
             Log.e("MainActivity", "Failed to setInitUIState", e);
+        }
+    }
+
+    private void refreshSpatialAudioRouteState() {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        FragMainContent rootMain = getMainContentFragment();
+        if (rootMain != null && rootMain.isAdded()) {
+            FragProfilePresets presets = (FragProfilePresets) rootMain.getChildFragmentManager()
+                    .findFragmentById(R.id.fragProfilePanel);
+            if (presets != null) {
+                presets.refreshSpatialAudioState();
+            }
+        }
+        if (SpatialAudioProfile.isSupported() && !SpatialAudioProfile.isBluetoothMediaRouteActive(this)) {
+            FragProfilePanel editorPanel = getActiveProfileEditor();
+            if (editorPanel != null && editorPanel.mNum == SpatialAudioProfile.ID) {
+                getSupportFragmentManager().popBackStackImmediate(TAG_PROFILE_EDITOR, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+                restoreRootChrome();
+            }
         }
     }
 
@@ -1401,6 +1430,10 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
     @Override // com.dolby.daxappui.IDsFragObserver
     public void chooseProfile(int i) {
+        if (i == SpatialAudioProfile.ID && !SpatialAudioProfile.isBluetoothMediaRouteActive(this)) {
+            Log.w("MainActivity", "Ignoring Spatial Audio selection while BT media route is inactive");
+            return;
+        }
         DolbyAudioEffect dolbyAudioEffect = getDolbyAudioEffect();
         if (dolbyAudioEffect != null) {
             try {
@@ -1413,6 +1446,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
                         dolbyAudioEffect.setProfile(i);
                     }
                     SpatialAudioProfile.apply(this, i);
+                    DaxService.notifyProfileSelected(this, i, SpatialAudioProfile.getActiveMediaRoute(this));
                     return;
                 }
                 Log.w("MainActivity", "Dolby audio effect is out of control in chooseProfile");

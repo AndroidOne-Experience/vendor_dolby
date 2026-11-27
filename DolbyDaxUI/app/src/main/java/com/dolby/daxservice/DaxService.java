@@ -16,7 +16,9 @@ import android.media.Spatializer;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
+import android.media.AudioPlaybackConfiguration;
 import java.util.ArrayList;
+import java.util.List;
 import vendor.dolby.hardware.dms.V2_0.IDms;
 import vendor.dolby.hardware.dms.V2_0.IDmsCallbacks;
 
@@ -24,6 +26,10 @@ import vendor.dolby.hardware.dms.V2_0.IDmsCallbacks;
 public final class DaxService extends Service {
     private static final String TAG = "DaxService";
     public static final String PERMISSION = "com.dolby.permission.DOLBY_UPDATE_BROADCAST";
+    public static final String ACTION_PROFILE_SELECTED = "com.dolby.daxservice.ACTION_PROFILE_SELECTED";
+    public static final String ACTION_RESET_PROFILES = "com.dolby.daxservice.ACTION_RESET_PROFILES";
+    public static final String EXTRA_PROFILE = "profile";
+    public static final String EXTRA_ROUTE = "route";
     private HandlerThread thread;
     private Handler handler;
     private AudioServerWatchDog watchdog;
@@ -35,12 +41,21 @@ public final class DaxService extends Service {
     private Spatializer spatializer;
     private AudioManager deviceAudioManager;
     private boolean bluetoothAudioConnected;
+    private int activeMediaRoute = SpatialAudioProfile.ROUTE_SPEAKER;
     private final AudioDeviceCallback audioDeviceCallback = new AudioDeviceCallback() {
         @Override public void onAudioDevicesAdded(AudioDeviceInfo[] devices) {
             onAudioDevicesChanged();
         }
         @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] devices) {
             onAudioDevicesChanged();
+        }
+    };
+    private final AudioManager.AudioPlaybackCallback audioPlaybackCallback =
+            new AudioManager.AudioPlaybackCallback() {
+        @Override public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> configs) {
+            if (!stopped && effect != null) {
+                handler.post(routeCheckTask);
+            }
         }
     };
     private final Spatializer.OnSpatializerStateChangedListener spatialListener =
@@ -64,6 +79,29 @@ public final class DaxService extends Service {
     private boolean reloadReceiverRegistered;
     private final Runnable connectTask = this::connect;
     private final Runnable spatialDisabledTask = () -> syncSpatialProfile(true);
+    private final Runnable routeCheckTask = this::checkAudioRouteTransition;
+
+    public static void notifyProfileSelected(Context context, int profile, int route) {
+        if (context == null) return;
+        try {
+            context.startService(new Intent(context, DaxService.class)
+                    .setAction(ACTION_PROFILE_SELECTED)
+                    .putExtra(EXTRA_PROFILE, profile)
+                    .putExtra(EXTRA_ROUTE, route));
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Unable to notify profile selection", e);
+        }
+    }
+
+    public static void notifyResetAllProfiles(Context context) {
+        if (context == null) return;
+        try {
+            context.startService(new Intent(context, DaxService.class)
+                    .setAction(ACTION_RESET_PROFILES));
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Unable to notify profile reset", e);
+        }
+    }
 
     private final BroadcastReceiver systemReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -138,6 +176,7 @@ public final class DaxService extends Service {
                 throw new IllegalStateException("Cannot watch DMS binder");
             }
             effect = new DolbyAudioEffect(-1, 0);
+            int currentRoute = SpatialAudioProfile.getActiveMediaRoute(this);
             // Restore with temporary control; the UI keeps its normal priority afterwards.
             restoring = true;
             DolbyAudioEffect control = null;
@@ -145,15 +184,12 @@ public final class DaxService extends Service {
                 control = new DolbyAudioEffect(1, 0);
                 if (!control.hasControl()) throw new IllegalStateException("Cannot restore Dolby settings");
                 boolean firstStart = !settings.hasSavedProfile(user);
-                int initialProfile = firstStart
-                        && control.getNumOfProfiles() > SpatialAudioProfile.ID
-                        && SpatialAudioProfile.isEnabledForActiveBluetoothDevice(this)
-                        ? SpatialAudioProfile.ID : 0;
+                int initialProfile = 0;
                 // The OEM service only captures native defaults on first run. Replaying
                 // every queried value while SWDAP is coming up can crash the vendor HAL.
-                boolean capturedNativeDefaults = settings.initialize(control, user);
-                if (firstStart) settings.initializeSelection(control, user, initialProfile);
-                else if (!capturedNativeDefaults) settings.restore(control, user);
+                boolean capturedNativeDefaults = settings.initialize(control, user, currentRoute);
+                if (firstStart) settings.initializeSelection(control, user, initialProfile, currentRoute);
+                else if (!capturedNativeDefaults) settings.restore(control, user, currentRoute);
             } finally {
                 if (control != null) control.release();
                 restoring = false;
@@ -173,23 +209,32 @@ public final class DaxService extends Service {
                 }
             };
             dms.registerClient(callbacks, 0, callbacks.hashCode());
-            settings.saveSelection(effect, user);
+            activeMediaRoute = currentRoute;
+            bluetoothAudioConnected = SpatialAudioProfile.isBluetoothAudioConnected(this);
+            settings.saveSelection(effect, user, activeMediaRoute);
+            deviceAudioManager = getSystemService(AudioManager.class);
+            if (deviceAudioManager != null) {
+                deviceAudioManager.registerAudioDeviceCallback(audioDeviceCallback, handler);
+                deviceAudioManager.registerAudioPlaybackCallback(audioPlaybackCallback, handler);
+            }
             if (SpatialAudioProfile.isSupported()) {
                 spatializer = SpatialAudioProfile.getSpatializer(this);
                 spatializer.addOnSpatializerStateChangedListener(handler::post, spatialListener);
-                deviceAudioManager = getSystemService(AudioManager.class);
-                bluetoothAudioConnected = SpatialAudioProfile.isBluetoothAudioConnected(this);
-                if (deviceAudioManager != null) {
-                    deviceAudioManager.registerAudioDeviceCallback(audioDeviceCallback, handler);
+                if (activeMediaRoute != SpatialAudioProfile.ROUTE_BLUETOOTH
+                        && effect.getProfile() == SpatialAudioProfile.ID) {
+                    switchToRouteProfile(activeMediaRoute);
+                } else if (activeMediaRoute == SpatialAudioProfile.ROUTE_BLUETOOTH
+                        && effect.getDsOn()
+                        && SpatialAudioProfile.isEnabledForActiveBluetoothDevice(this)) {
+                    syncSpatialProfile();
+                } else {
+                    applySpatialProfile();
                 }
-                // Adopt an already-enabled system switch before applying the saved profile.
-                if (effect.getDsOn() && SpatialAudioProfile.isEnabledForActiveBluetoothDevice(this)) syncSpatialProfile();
-                else applySpatialProfile();
             }
             // Initial synchronization after restoration and after every reconnection.
             sendUpdate("profile_change", effect.getProfile());
             sendUpdate("ds_state_change", effect.getDsOn() ? 1 : 0);
-            Log.i(TAG, "Dolby backend connected for user " + user);
+            Log.i(TAG, "Dolby backend connected for user " + user + " route=" + activeMediaRoute);
         } catch (Exception | LinkageError e) {
             Log.w(TAG, "Dolby backend not ready; retrying in one second", e);
             disconnect();
@@ -205,6 +250,11 @@ public final class DaxService extends Service {
                     || update.value >= effect.getNumOfProfiles())) return;
             if ("profile_change".equals(update.event)) {
                 if (effect.getProfile() != update.value) return;
+                if (update.value == SpatialAudioProfile.ID
+                        && activeMediaRoute != SpatialAudioProfile.ROUTE_BLUETOOTH) {
+                    switchToRouteProfile(activeMediaRoute);
+                    return;
+                }
                 // Profile commands already apply their spatial state at the source.
                 // A delayed HAL echo is a notification, not another user command:
                 // replaying it can undo a newer change made in Bluetooth Settings.
@@ -217,7 +267,7 @@ public final class DaxService extends Service {
                     SpatialAudioProfile.applyDolbyPower(this, effect);
                 }
             }
-            settings.save(effect, user, update);
+            settings.save(effect, user, update, activeMediaRoute);
             sendUpdate(update.event, update.value);
         } catch (RuntimeException e) {
             Log.w(TAG, "Cannot process Dolby parameter update", e);
@@ -226,11 +276,77 @@ public final class DaxService extends Service {
     }
 
     private void onAudioDevicesChanged() {
-        if (stopped || effect == null || spatializer == null) return;
+        if (stopped || effect == null) return;
+        checkAudioRouteTransition();
+        handler.removeCallbacks(routeCheckTask);
+        handler.postDelayed(routeCheckTask, 200);
+    }
+
+    private void checkAudioRouteTransition() {
+        if (stopped || effect == null) return;
         boolean connected = SpatialAudioProfile.isBluetoothAudioConnected(this);
-        if (connected == bluetoothAudioConnected) return;
+        int newRoute = SpatialAudioProfile.getActiveMediaRoute(this);
+        int oldRoute = activeMediaRoute;
+        boolean routeChanged = newRoute != oldRoute;
+        boolean btChanged = connected != bluetoothAudioConnected;
         bluetoothAudioConnected = connected;
-        applySpatialProfile();
+        if (routeChanged) {
+            handler.removeCallbacks(spatialDisabledTask);
+            try {
+                int currentProfile = effect.getProfile();
+                settings.saveRouteProfile(user, oldRoute, currentProfile);
+            } catch (RuntimeException e) {
+                Log.w(TAG, "Cannot save outgoing route profile for route " + oldRoute, e);
+            }
+            activeMediaRoute = newRoute;
+            switchToRouteProfile(newRoute);
+            return;
+        }
+        try {
+            if (newRoute != SpatialAudioProfile.ROUTE_BLUETOOTH
+                    && effect.getProfile() == SpatialAudioProfile.ID) {
+                switchToRouteProfile(newRoute);
+                return;
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Cannot query profile on audio route change", e);
+        }
+        if (btChanged) {
+            applySpatialProfile();
+        }
+    }
+
+    private void switchToRouteProfile(int route) {
+        if (stopped || effect == null) return;
+        try {
+            int target = settings.getProfileForRoute(user, route, effect.getNumOfProfiles());
+            int current = effect.getProfile();
+            if (current != target) {
+                DolbyAudioEffect control = new DolbyAudioEffect(1, 0);
+                try {
+                    if (!control.hasControl()) {
+                        Log.w(TAG, "Cannot switch to route " + route + " profile: Dolby control unavailable");
+                        return;
+                    }
+                    control.setProfile(target);
+                    if (control.getDsOn()) {
+                        SpatialAudioProfile.apply(this, target);
+                    } else {
+                        SpatialAudioProfile.applyDolbyPower(this, control);
+                    }
+                    settings.saveSelection(control, user, route);
+                    sendUpdate("profile_change", target);
+                } finally {
+                    control.release();
+                }
+            } else {
+                applySpatialProfile();
+                settings.saveSelection(effect, user, route);
+                sendUpdate("profile_change", target);
+            }
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Cannot switch to route " + route + " profile", e);
+        }
     }
 
     private void applySpatialProfile() {
@@ -250,10 +366,12 @@ public final class DaxService extends Service {
     private void syncSpatialProfile(boolean restoreOnDisable) {
         if (stopped || effect == null || spatializer == null) return;
         try {
-            // Losing Bluetooth can turn the system switch off. Keep the user's profile
-            // so the device callback can re-enable spatialization on reconnection.
-            if (!SpatialAudioProfile.isBluetoothAudioConnected(this)) {
-                if (spatializer.isEnabled()) applySpatialProfile();
+            if (!SpatialAudioProfile.isBluetoothMediaRouteActive(this)) {
+                if (effect.getProfile() == SpatialAudioProfile.ID) {
+                    switchToRouteProfile(SpatialAudioProfile.getActiveMediaRoute(this));
+                } else if (spatializer.isEnabled()) {
+                    applySpatialProfile();
+                }
                 return;
             }
             boolean enabled = spatializer.isEnabled();
@@ -275,7 +393,7 @@ public final class DaxService extends Service {
                     return;
                 }
                 // Capture the source profile before a system-originated transition.
-                settings.saveSelection(control, user);
+                settings.saveSelection(control, user, SpatialAudioProfile.ROUTE_BLUETOOTH);
                 if (enabled && !control.getDsOn()) control.setDsOn(true);
                 if (control.getProfile() != target) {
                     control.setProfile(target);
@@ -285,7 +403,7 @@ public final class DaxService extends Service {
                     return;
                 }
                 // Do not rely on the vendor HAL echoing writes to its callback client.
-                settings.saveSelection(control, user);
+                settings.saveSelection(control, user, SpatialAudioProfile.ROUTE_BLUETOOTH);
                 sendUpdate("ds_state_change", control.getDsOn() ? 1 : 0);
                 sendUpdate("profile_change", target);
             } finally {
@@ -310,14 +428,16 @@ public final class DaxService extends Service {
 
     private void saveCurrent() {
         if (effect == null) return;
-        try { settings.saveAll(effect, user); }
+        try { settings.saveAll(effect, user, activeMediaRoute); }
         catch (RuntimeException e) { Log.w(TAG, "Cannot snapshot Dolby settings", e); }
     }
 
     private void disconnect() {
         handler.removeCallbacks(spatialDisabledTask);
+        handler.removeCallbacks(routeCheckTask);
         if (deviceAudioManager != null) {
             deviceAudioManager.unregisterAudioDeviceCallback(audioDeviceCallback);
+            deviceAudioManager.unregisterAudioPlaybackCallback(audioPlaybackCallback);
             deviceAudioManager = null;
         }
         if (spatializer != null) {
@@ -350,7 +470,33 @@ public final class DaxService extends Service {
         disconnect();
     }
 
-    @Override public int onStartCommand(Intent intent, int flags, int startId) { return START_STICKY; }
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && handler != null) {
+            String action = intent.getAction();
+            if (ACTION_PROFILE_SELECTED.equals(action)) {
+                final int profile = intent.getIntExtra(EXTRA_PROFILE, -1);
+                final int route = intent.getIntExtra(EXTRA_ROUTE, -1);
+                handler.post(() -> {
+                    if (stopped || !SpatialAudioProfile.isProfileAllowedForRoute(profile, route)) return;
+                    settings.saveRouteProfile(user, route, profile);
+                    if (route == activeMediaRoute) {
+                        settings.saveActiveRoute(user, route);
+                    }
+                });
+            } else if (ACTION_RESET_PROFILES.equals(action)) {
+                handler.post(() -> {
+                    if (stopped) return;
+                    int route = SpatialAudioProfile.getActiveMediaRoute(this);
+                    activeMediaRoute = route;
+                    settings.resetRouteProfiles(user, route);
+                    if (effect != null) {
+                        applySpatialProfile();
+                    }
+                });
+            }
+        }
+        return START_STICKY;
+    }
     @Override public IBinder onBind(Intent intent) { return null; }
 
     @Override public void onDestroy() {
