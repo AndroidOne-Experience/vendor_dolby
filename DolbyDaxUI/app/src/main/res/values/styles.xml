@@ -5,16 +5,151 @@
         <item name="colorAccent">@color/colorAccent</item>
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="m3Primary">@color/m3Primary</item>
+        <item name="m3OnPrimary">@color/m3OnPrimary</item>
+        <item name="m3PrimaryContainer">@color/m3PrimaryContainer</item>
+        <item name="m3OnPrimaryContainer">@color/m3OnPrimaryContainer</item>
+        <item name="m3SecondaryContainer">@color/m3SecondaryContainer</item>
+        <item name="m3OnSecondaryContainer">@color/m3OnSecondaryContainer</item>
+        <item name="m3Surface">@color/m3Surface</item>
+        <item name="m3SurfaceContainerLow">@color/m3SurfaceContainerLow</item>
+        <item name="m3SurfaceContainer">@color/m3SurfaceContainer</item>
+        <item name="m3SurfaceContainerHigh">@color/m3SurfaceContainerHigh</item>
+        <item name="m3SurfaceContainerHighest">@color/m3SurfaceContainerHighest</item>
+        <item name="m3OnSurface">@color/m3OnSurface</item>
+        <item name="m3OnSurfaceVariant">@color/m3OnSurfaceVariant</item>
+        <item name="m3Outline">@color/m3Outline</item>
+        <item name="m3OutlineVariant">@color/m3OutlineVariant</item>
+    </style>
+    <style name="ThemeOverlay.Dolby.Purple" parent="">
+        <item name="colorAccent">@color/m3_purple_primary</item>
+        <item name="colorPrimary">@color/m3_purple_surface</item>
+        <item name="colorPrimaryDark">@color/m3_purple_surface</item>
+        <item name="m3Primary">@color/m3_purple_primary</item>
+        <item name="m3OnPrimary">@color/m3_purple_on_primary</item>
+        <item name="m3PrimaryContainer">@color/m3_purple_primary_container</item>
+        <item name="m3OnPrimaryContainer">@color/m3_purple_on_primary_container</item>
+        <item name="m3SecondaryContainer">@color/m3_purple_secondary_container</item>
+        <item name="m3OnSecondaryContainer">@color/m3_purple_on_secondary_container</item>
+        <item name="m3Surface">@color/m3_purple_surface</item>
+        <item name="m3SurfaceContainerLow">@color/m3_purple_surface_container_low</item>
+        <item name="m3SurfaceContainer">@color/m3_purple_surface_container</item>
+        <item name="m3SurfaceContainerHigh">@color/m3_purple_surface_container_high</item>
+        <item name="m3SurfaceContainerHighest">@color/m3_purple_surface_container_highest</item>
+        <item name="m3OnSurface">@color/m3_purple_on_surface</item>
+        <item name="m3OnSurfaceVariant">@color/m3_purple_on_surface_variant</item>
+        <item name="m3Outline">@color/m3_purple_outline</item>
+        <item name="m3OutlineVariant">@color/m3_purple_outline_variant</item>
+    </style>
+    <style name="ThemeOverlay.Dolby.Ocean" parent="">
+        <item name="colorAccent">@color/m3_ocean_primary</item>
+        <item name="colorPrimary">@color/m3_ocean_surface</item>
+        <item name="colorPrimaryDark">@color/m3_ocean_surface</item>
+        <item name="m3Primary">@color/m3_ocean_primary</item>
+        <item name="m3OnPrimary">@color/m3_ocean_on_primary</item>
+        <item name="m3PrimaryContainer">@color/m3_ocean_primary_container</item>
+        <item name="m3OnPrimaryContainer">@color/m3_ocean_on_primary_container</item>
+        <item name="m3SecondaryContainer">@color/m3_ocean_secondary_container</item>
+        <item name="m3OnSecondaryContainer">@color/m3_ocean_on_secondary_container</item>
+        <item name="m3Surface">@color/m3_ocean_surface</item>
+        <item name="m3SurfaceContainerLow">@color/m3_ocean_surface_container_low</item>
+        <item name="m3SurfaceContainer">@color/m3_ocean_surface_container</item>
+        <item name="m3SurfaceContainerHigh">@color/m3_ocean_surface_container_high</item>
+        <item name="m3SurfaceContainerHighest">@color/m3_ocean_surface_container_highest</item>
+        <item name="m3OnSurface">@color/m3_ocean_on_surface</item>
+        <item name="m3OnSurfaceVariant">@color/m3_ocean_on_surface_variant</item>
+        <item name="m3Outline">@color/m3_ocean_outline</item>
+        <item name="m3OutlineVariant">@color/m3_ocean_outline_variant</item>
+    </style>
+    <style name="ThemeOverlay.Dolby.Emerald" parent="">
+        <item name="colorAccent">@color/m3_emerald_primary</item>
+        <item name="colorPrimary">@color/m3_emerald_surface</item>
+        <item name="colorPrimaryDark">@color/m3_emerald_surface</item>
+        <item name="m3Primary">@color/m3_emerald_primary</item>
+        <item name="m3OnPrimary">@color/m3_emerald_on_primary</item>
+        <item name="m3PrimaryContainer">@color/m3_emerald_primary_container</item>
+        <item name="m3OnPrimaryContainer">@color/m3_emerald_on_primary_container</item>
+        <item name="m3SecondaryContainer">@color/m3_emerald_secondary_container</item>
+        <item name="m3OnSecondaryContainer">@color/m3_emerald_on_secondary_container</item>
+        <item name="m3Surface">@color/m3_emerald_surface</item>
+        <item name="m3SurfaceContainerLow">@color/m3_emerald_surface_container_low</item>
+        <item name="m3SurfaceContainer">@color/m3_emerald_surface_container</item>
+        <item name="m3SurfaceContainerHigh">@color/m3_emerald_surface_container_high</item>
+        <item name="m3SurfaceContainerHighest">@color/m3_emerald_surface_container_highest</item>
+        <item name="m3OnSurface">@color/m3_emerald_on_surface</item>
+        <item name="m3OnSurfaceVariant">@color/m3_emerald_on_surface_variant</item>
+        <item name="m3Outline">@color/m3_emerald_outline</item>
+        <item name="m3OutlineVariant">@color/m3_emerald_outline_variant</item>
+    </style>
+    <style name="ThemeOverlay.Dolby.Amber" parent="">
+        <item name="colorAccent">@color/m3_amber_primary</item>
+        <item name="colorPrimary">@color/m3_amber_surface</item>
+        <item name="colorPrimaryDark">@color/m3_amber_surface</item>
+        <item name="m3Primary">@color/m3_amber_primary</item>
+        <item name="m3OnPrimary">@color/m3_amber_on_primary</item>
+        <item name="m3PrimaryContainer">@color/m3_amber_primary_container</item>
+        <item name="m3OnPrimaryContainer">@color/m3_amber_on_primary_container</item>
+        <item name="m3SecondaryContainer">@color/m3_amber_secondary_container</item>
+        <item name="m3OnSecondaryContainer">@color/m3_amber_on_secondary_container</item>
+        <item name="m3Surface">@color/m3_amber_surface</item>
+        <item name="m3SurfaceContainerLow">@color/m3_amber_surface_container_low</item>
+        <item name="m3SurfaceContainer">@color/m3_amber_surface_container</item>
+        <item name="m3SurfaceContainerHigh">@color/m3_amber_surface_container_high</item>
+        <item name="m3SurfaceContainerHighest">@color/m3_amber_surface_container_highest</item>
+        <item name="m3OnSurface">@color/m3_amber_on_surface</item>
+        <item name="m3OnSurfaceVariant">@color/m3_amber_on_surface_variant</item>
+        <item name="m3Outline">@color/m3_amber_outline</item>
+        <item name="m3OutlineVariant">@color/m3_amber_outline_variant</item>
+    </style>
+    <style name="ThemeOverlay.Dolby.Crimson" parent="">
+        <item name="colorAccent">@color/m3_crimson_primary</item>
+        <item name="colorPrimary">@color/m3_crimson_surface</item>
+        <item name="colorPrimaryDark">@color/m3_crimson_surface</item>
+        <item name="m3Primary">@color/m3_crimson_primary</item>
+        <item name="m3OnPrimary">@color/m3_crimson_on_primary</item>
+        <item name="m3PrimaryContainer">@color/m3_crimson_primary_container</item>
+        <item name="m3OnPrimaryContainer">@color/m3_crimson_on_primary_container</item>
+        <item name="m3SecondaryContainer">@color/m3_crimson_secondary_container</item>
+        <item name="m3OnSecondaryContainer">@color/m3_crimson_on_secondary_container</item>
+        <item name="m3Surface">@color/m3_crimson_surface</item>
+        <item name="m3SurfaceContainerLow">@color/m3_crimson_surface_container_low</item>
+        <item name="m3SurfaceContainer">@color/m3_crimson_surface_container</item>
+        <item name="m3SurfaceContainerHigh">@color/m3_crimson_surface_container_high</item>
+        <item name="m3SurfaceContainerHighest">@color/m3_crimson_surface_container_highest</item>
+        <item name="m3OnSurface">@color/m3_crimson_on_surface</item>
+        <item name="m3OnSurfaceVariant">@color/m3_crimson_on_surface_variant</item>
+        <item name="m3Outline">@color/m3_crimson_outline</item>
+        <item name="m3OutlineVariant">@color/m3_crimson_outline_variant</item>
+    </style>
+    <style name="ThemeOverlay.Dolby.Monochrome" parent="">
+        <item name="colorAccent">@color/m3_monochrome_primary</item>
+        <item name="colorPrimary">@color/m3_monochrome_surface</item>
+        <item name="colorPrimaryDark">@color/m3_monochrome_surface</item>
+        <item name="m3Primary">@color/m3_monochrome_primary</item>
+        <item name="m3OnPrimary">@color/m3_monochrome_on_primary</item>
+        <item name="m3PrimaryContainer">@color/m3_monochrome_primary_container</item>
+        <item name="m3OnPrimaryContainer">@color/m3_monochrome_on_primary_container</item>
+        <item name="m3SecondaryContainer">@color/m3_monochrome_secondary_container</item>
+        <item name="m3OnSecondaryContainer">@color/m3_monochrome_on_secondary_container</item>
+        <item name="m3Surface">@color/m3_monochrome_surface</item>
+        <item name="m3SurfaceContainerLow">@color/m3_monochrome_surface_container_low</item>
+        <item name="m3SurfaceContainer">@color/m3_monochrome_surface_container</item>
+        <item name="m3SurfaceContainerHigh">@color/m3_monochrome_surface_container_high</item>
+        <item name="m3SurfaceContainerHighest">@color/m3_monochrome_surface_container_highest</item>
+        <item name="m3OnSurface">@color/m3_monochrome_on_surface</item>
+        <item name="m3OnSurfaceVariant">@color/m3_monochrome_on_surface_variant</item>
+        <item name="m3Outline">@color/m3_monochrome_outline</item>
+        <item name="m3OutlineVariant">@color/m3_monochrome_outline_variant</item>
     </style>
     <style name="AppTheme.AppBarOverlay" parent="@style/ThemeOverlay.AppCompat.ActionBar">
-        <item name="android:textColorPrimary">@color/colorText</item>
-        <item name="android:textColorSecondary">@color/colorText</item>
-        <item name="colorControlNormal">@color/colorText</item>
+        <item name="android:textColorPrimary">?attr/m3OnSurface</item>
+        <item name="android:textColorSecondary">?attr/m3OnSurface</item>
+        <item name="colorControlNormal">?attr/m3OnSurface</item>
     </style>
     <style name="AppTheme.NoActionBar" parent="@style/AppTheme">
         <item name="android:fontFamily">sans-serif</item>
-        <item name="android:statusBarColor">@color/colorMainBackground</item>
-        <item name="android:navigationBarColor">@color/colorMainBackground</item>
+        <item name="android:statusBarColor">?attr/m3Surface</item>
+        <item name="android:navigationBarColor">?attr/m3Surface</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
         <item name="fontFamily">sans-serif</item>
@@ -23,12 +158,12 @@
     </style>
     <style name="NavigationTextStyle">
         <item name="android:textSize">18.0sp</item>
-        <item name="android:textColor">@color/colorNavText</item>
+        <item name="android:textColor">?attr/m3OnSurface</item>
         <item name="android:ellipsize">end</item>
     </style>
     <style name="TabLayoutText">
         <item name="android:textSize">12.0sp</item>
-        <item name="android:textColor">@color/colorProfileTextOff</item>
+        <item name="android:textColor">?attr/m3OnSurfaceVariant</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:letterSpacing">0.01</item>
         <item name="android:textAllCaps">false</item>

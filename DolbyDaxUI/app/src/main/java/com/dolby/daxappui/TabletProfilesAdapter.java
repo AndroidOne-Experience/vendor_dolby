@@ -64,7 +64,8 @@ class TabletProfilesAdapter extends BaseAdapter {
         }
         holder.title.setText(this.mProfileNames[i]);
         holder.imageView.setImageResource(this.mProfiles[i].getIcon(i == this.mSelectedProfile));
-        holder.title.setTextColor(this.mContext.getResources().getColor(R.color.colorSelectedTabText, this.mContext.getTheme()));
+        holder.title.setTextColor(DAXApplication.resolveThemeColor(
+                this.mContext, R.attr.m3OnPrimaryContainer, R.color.colorSelectedTabText));
         return view;
     }
 

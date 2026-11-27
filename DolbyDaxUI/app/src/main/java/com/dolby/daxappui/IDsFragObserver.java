@@ -14,6 +14,9 @@ public interface IDsFragObserver {
     /** Immediately mirrors a successful Dolby power mutation into the visible UI. */
     void dsPowerChanged(boolean enabled);
 
+    /** Opens the standalone equalizer and profile settings screen for the given profile. */
+    void openProfileEditor(int profile);
+
     /** Recomputes lightweight UI derived from whether a profile has unsaved/default changes. */
     void profileModificationChanged(int profile);
 

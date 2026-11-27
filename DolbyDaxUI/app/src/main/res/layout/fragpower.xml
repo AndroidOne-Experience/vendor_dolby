@@ -1,5 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout android:layout_width="fill_parent" android:layout_height="fill_parent"
-  xmlns:android="http://schemas.android.com/apk/res/android">
-    <ImageView android:id="@id/powerButtonOn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:src="@drawable/btn_power_on_titlebar" android:layout_alignParentTop="true" android:layout_alignParentStart="true" />
-</RelativeLayout>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:padding="6dp">
+
+    <LinearLayout
+        android:id="@id/powerButtonOn"
+        android:layout_width="wrap_content"
+        android:layout_height="56dp"
+        android:background="@drawable/m3_power_fab_bg"
+        android:clickable="true"
+        android:contentDescription="@string/dolby_power_toggle"
+        android:elevation="0dp"
+        android:focusable="true"
+        android:gravity="center"
+        android:minWidth="164dp"
+        android:orientation="horizontal"
+        android:paddingStart="24dp"
+        android:paddingEnd="26dp">
+
+        <ImageView
+            android:id="@+id/powerButtonIcon"
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_power_m3"
+            android:tint="?attr/m3OnPrimary" />
+
+        <TextView
+            android:id="@+id/powerButtonLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false"
+            android:letterSpacing="0.01"
+            android:text="@string/dolby_power_on_label"
+            android:textColor="?attr/m3OnPrimary"
+            android:textSize="15sp" />
+    </LinearLayout>
+</FrameLayout>

@@ -2,15 +2,17 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:id="@android:id/background">
         <shape android:shape="rectangle">
-            <corners android:radius="20.0dip" />
-            <solid android:color="@color/dialogue_seekbar_track_background" />
+            <corners android:radius="10dp" />
+            <solid android:color="?attr/m3SurfaceContainerHighest" />
+            <size android:height="12dp" />
         </shape>
     </item>
     <item android:id="@android:id/progress">
         <clip>
             <shape android:shape="rectangle">
-                <corners android:radius="20.0dip" />
-                <solid android:color="@color/colorSwitchOnThumb" />
+                <corners android:radius="10dp" />
+                <solid android:color="?attr/m3Primary" />
+                <size android:height="12dp" />
             </shape>
         </clip>
     </item>

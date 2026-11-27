@@ -2,8 +2,8 @@
 <resources>
     <style name="AppTheme.NoActionBar" parent="@style/AppTheme">
         <item name="android:fontFamily">sans-serif</item>
-        <item name="android:statusBarColor">@color/colorMainBackground</item>
-        <item name="android:navigationBarColor">@color/colorMainBackground</item>
+        <item name="android:statusBarColor">?attr/m3Surface</item>
+        <item name="android:navigationBarColor">?attr/m3Surface</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="fontFamily">sans-serif</item>

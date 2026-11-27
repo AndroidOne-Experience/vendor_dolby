@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?android:attr/colorControlHighlight">
+    <item>
+        <selector>
+            <item android:state_selected="true">
+                <shape android:shape="rectangle">
+                    <solid android:color="?attr/m3PrimaryContainer" />
+                    <corners android:radius="24dp" />
+                    <stroke android:width="1.5dp" android:color="?attr/m3Primary" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="?attr/m3SurfaceContainerLow" />
+                    <corners android:radius="24dp" />
+                    <stroke android:width="1dp" android:color="?attr/m3OutlineVariant" />
+                </shape>
+            </item>
+        </selector>
+    </item>
+</ripple>

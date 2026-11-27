@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="?attr/m3Surface">
 
     <FrameLayout
         android:id="@+id/profileControls"
@@ -10,14 +11,34 @@
         <include layout="@layout/profile" />
     </FrameLayout>
 
-    <TextView
+    <LinearLayout
         android:id="@+id/spatialAudioUnavailable"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:background="@drawable/m3_section_card_bg"
         android:gravity="center"
+        android:orientation="vertical"
         android:padding="24dp"
-        android:text="@string/spatial_audio_bluetooth_required"
-        android:textColor="@color/colorText"
-        android:textSize="16sp"
-        android:visibility="gone" />
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginBottom="14dp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_spatial_profile"
+            android:tint="?attr/m3Primary" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:lineSpacingExtra="3dp"
+            android:text="@string/spatial_audio_bluetooth_required"
+            android:textColor="?attr/m3OnSurfaceVariant"
+            android:textSize="15sp" />
+    </LinearLayout>
 </FrameLayout>
