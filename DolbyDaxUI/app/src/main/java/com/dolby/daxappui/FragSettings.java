@@ -21,6 +21,9 @@ public class FragSettings extends Fragment {
     private TextView mThemeAmber;
     private TextView mThemeCrimson;
     private TextView mThemeMonochrome;
+    private TextView mEqSplineCurve;
+    private TextView mEqPillSliders;
+    private TextView mEqCapsuleBars;
     private Switch mHideLauncherSwitch;
 
     @Override
@@ -65,6 +68,20 @@ public class FragSettings extends Fragment {
         }
         if (this.mThemeMonochrome != null) {
             this.mThemeMonochrome.setOnClickListener(v -> selectThemeColor(DAXApplication.THEME_COLOR_MONOCHROME));
+        }
+
+        this.mEqSplineCurve = root.findViewById(R.id.eqStyleSplineCurve);
+        this.mEqPillSliders = root.findViewById(R.id.eqStylePillSliders);
+        this.mEqCapsuleBars = root.findViewById(R.id.eqStyleCapsuleBars);
+
+        if (this.mEqSplineCurve != null) {
+            this.mEqSplineCurve.setOnClickListener(v -> selectEqStyle(DAXApplication.EQ_STYLE_SPLINE_CURVE));
+        }
+        if (this.mEqPillSliders != null) {
+            this.mEqPillSliders.setOnClickListener(v -> selectEqStyle(DAXApplication.EQ_STYLE_PILL_SLIDERS));
+        }
+        if (this.mEqCapsuleBars != null) {
+            this.mEqCapsuleBars.setOnClickListener(v -> selectEqStyle(DAXApplication.EQ_STYLE_CAPSULE_BARS));
         }
 
         View hideLauncherCard = root.findViewById(R.id.settingsHideLauncherCard);
@@ -119,6 +136,10 @@ public class FragSettings extends Fragment {
         int savedThemeColor = ctx.getSharedPreferences(DAXApplication.APPEARANCE_PREFERENCES, Context.MODE_PRIVATE)
                 .getInt(DAXApplication.APPEARANCE_THEME_COLOR, DAXApplication.THEME_COLOR_MONOCHROME);
         updateThemeColorChips(ctx, savedThemeColor);
+
+        int savedEqStyle = normalizeEqStyle(ctx.getSharedPreferences(DAXApplication.APPEARANCE_PREFERENCES, Context.MODE_PRIVATE)
+                .getInt(DAXApplication.APPEARANCE_EQ_STYLE, DAXApplication.DEFAULT_EQ_STYLE));
+        updateEqStyleChips(ctx, savedEqStyle);
 
         if (this.mHideLauncherSwitch != null) {
             final ComponentName aliasComponent = new ComponentName(ctx, "com.dolby.daxappui.MainActivityLauncherAlias");
@@ -198,5 +219,38 @@ public class FragSettings extends Fragment {
         if (getActivity() != null) {
             getActivity().recreate();
         }
+    }
+
+    private static int normalizeEqStyle(int eqStyle) {
+        if (eqStyle == DAXApplication.EQ_STYLE_SPLINE_CURVE
+                || eqStyle == DAXApplication.EQ_STYLE_PILL_SLIDERS
+                || eqStyle == DAXApplication.EQ_STYLE_CAPSULE_BARS) {
+            return eqStyle;
+        }
+        return DAXApplication.DEFAULT_EQ_STYLE;
+    }
+
+    private void updateEqStyleChips(Context ctx, int eqStyle) {
+        int normalized = normalizeEqStyle(eqStyle);
+        updateChip(ctx, this.mEqSplineCurve, normalized == DAXApplication.EQ_STYLE_SPLINE_CURVE);
+        updateChip(ctx, this.mEqPillSliders, normalized == DAXApplication.EQ_STYLE_PILL_SLIDERS);
+        updateChip(ctx, this.mEqCapsuleBars, normalized == DAXApplication.EQ_STYLE_CAPSULE_BARS);
+    }
+
+    private void selectEqStyle(int eqStyle) {
+        Context ctx = getContext();
+        if (ctx == null) {
+            return;
+        }
+        int currentStyle = normalizeEqStyle(ctx.getSharedPreferences(DAXApplication.APPEARANCE_PREFERENCES, Context.MODE_PRIVATE)
+                .getInt(DAXApplication.APPEARANCE_EQ_STYLE, DAXApplication.DEFAULT_EQ_STYLE));
+        if (currentStyle == eqStyle) {
+            return;
+        }
+        ctx.getSharedPreferences(DAXApplication.APPEARANCE_PREFERENCES, Context.MODE_PRIVATE)
+                .edit()
+                .putInt(DAXApplication.APPEARANCE_EQ_STYLE, eqStyle)
+                .apply();
+        updateEqStyleChips(ctx, eqStyle);
     }
 }

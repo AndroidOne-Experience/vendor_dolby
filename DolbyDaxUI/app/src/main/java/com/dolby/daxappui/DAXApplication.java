@@ -24,6 +24,12 @@ public class DAXApplication extends Application {
     public static final int THEME_COLOR_AMBER = 3;
     public static final int THEME_COLOR_CRIMSON = 4;
     public static final int THEME_COLOR_MONOCHROME = 5;
+    public static final String APPEARANCE_EQ_STYLE = "appearance_eq_style";
+    public static final String APPEARANCE_SHOW_EQ_VALUES = "appearance_show_eq_values";
+    public static final int EQ_STYLE_SPLINE_CURVE = 1;
+    public static final int EQ_STYLE_PILL_SLIDERS = 2;
+    public static final int EQ_STYLE_CAPSULE_BARS = 3;
+    public static final int DEFAULT_EQ_STYLE = EQ_STYLE_SPLINE_CURVE;
     static DAXApplication mDAXApplication;
 
     public DAXApplication() {

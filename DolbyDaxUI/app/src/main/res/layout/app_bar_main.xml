@@ -83,6 +83,22 @@
                 android:visibility="gone">
 
                 <ImageButton
+                    android:id="@+id/editorValuesButton"
+                    style="?android:attr/borderlessButtonStyle"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/profile_lock_chip"
+                    android:backgroundTint="@null"
+                    android:contentDescription="@string/show_eq_values"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:padding="7dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_eq_values"
+                    android:visibility="gone" />
+
+                <ImageButton
                     android:id="@+id/editorLockButton"
                     style="?android:attr/borderlessButtonStyle"
                     android:layout_width="34dp"
