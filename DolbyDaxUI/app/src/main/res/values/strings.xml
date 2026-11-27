@@ -54,4 +54,30 @@
     <string name="surround_virtualizer_summary" translatable="false">Create a surround sound experience through your connected device</string>
     <string name="dolby_settings_summary">Rich cinematic sound that surrounds you</string>
     <string name="dolby_settings_unavailable">Dolby Atmos is temporarily unavailable. Try again.</string>
+    <string name="profile_spatial_subtitle" translatable="false">Immersive head-tracked Bluetooth audio</string>
+    <string name="profile_dynamic_subtitle" translatable="false">Automatically adapts to your content</string>
+    <string name="profile_movie_subtitle" translatable="false">Rich dialogue and cinema surround</string>
+    <string name="profile_music_subtitle" translatable="false">Balanced clarity and deep bass</string>
+    <string name="profile_custom_subtitle" translatable="false">Personalized EQ and audio tuning</string>
+    <string name="profile_active_badge" translatable="false">Active</string>
+    <string name="edit_profile_settings" translatable="false">Equalizer and profile settings</string>
+    <string name="dolby_power_toggle" translatable="false">Dolby Atmos power</string>
+    <string name="dolby_power_on_label" translatable="false">Dolby On</string>
+    <string name="dolby_power_off_label" translatable="false">Dolby Off</string>
+    <string name="profiles_section_header" translatable="false">Sound Profiles</string>
+    <string name="settings_title" translatable="false">Settings</string>
+    <string name="settings_theme_mode" translatable="false">Theme Mode</string>
+    <string name="settings_theme_system" translatable="false">System</string>
+    <string name="settings_app_theme_color" translatable="false">App Theme Color</string>
+    <string name="theme_color_purple" translatable="false">Purple</string>
+    <string name="theme_color_ocean" translatable="false">Ocean</string>
+    <string name="theme_color_emerald" translatable="false">Emerald</string>
+    <string name="theme_color_amber" translatable="false">Amber</string>
+    <string name="theme_color_crimson" translatable="false">Crimson</string>
+    <string name="theme_color_monochrome" translatable="false">Monochrome</string>
+    <string name="settings_description" translatable="false">Customize your Dolby Atmos app preferences.</string>
+    <string name="settings_explore_summary" translatable="false">Learn how multidimensional sound works</string>
+    <string name="settings_launcher_summary" translatable="false">Hide Dolby icon from your app drawer</string>
+    <string name="settings_reset_summary" translatable="false">Restore all profiles to factory defaults</string>
+    <string name="close" translatable="false">Close</string>
 </resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="m3Primary" format="color" />
+    <attr name="m3OnPrimary" format="color" />
+    <attr name="m3PrimaryContainer" format="color" />
+    <attr name="m3OnPrimaryContainer" format="color" />
+    <attr name="m3SecondaryContainer" format="color" />
+    <attr name="m3OnSecondaryContainer" format="color" />
+    <attr name="m3Surface" format="color" />
+    <attr name="m3SurfaceContainerLow" format="color" />
+    <attr name="m3SurfaceContainer" format="color" />
+    <attr name="m3SurfaceContainerHigh" format="color" />
+    <attr name="m3SurfaceContainerHighest" format="color" />
+    <attr name="m3OnSurface" format="color" />
+    <attr name="m3OnSurfaceVariant" format="color" />
+    <attr name="m3Outline" format="color" />
+    <attr name="m3OutlineVariant" format="color" />
+</resources>

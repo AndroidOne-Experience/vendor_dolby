@@ -9,7 +9,9 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Color;
+import android.graphics.PorterDuff;
 import android.graphics.drawable.ColorDrawable;
 import android.hardware.usb.UsbDevice;
 import android.media.AudioManager;
@@ -17,7 +19,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.support.design.widget.NavigationView;
-import android.support.v4.content.ContextCompat;
+import android.support.v4.app.Fragment;
 import android.support.v4.app.FragmentManager;
 import android.support.v4.app.FragmentTransaction;
 import android.support.v4.view.MenuItemCompat;
@@ -42,6 +44,7 @@ import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.CompoundButton;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -57,6 +60,10 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 public class MainActivity extends AppCompatActivity implements NavigationView.OnNavigationItemSelectedListener, IDsFragObserver {
+    private static final String TAG_MAIN_CONTENT = "main_content";
+    private static final String TAG_PROFILE_EDITOR = "profile_editor";
+    private static final String TAG_SETTINGS = "app_settings";
+    private static final String TAG_EXPLORE_DOLBY = "explore_dolby";
     private static AudioManager mAudioManager;
     private static Method methodGetDevicesForStream;
     private int mDevice;
@@ -156,6 +163,8 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
                     }
                     if (MainActivity.this.getSupportFragmentManager().getBackStackEntryCount() == 0) {
                         MainActivity.this.setInitUIState();
+                    } else {
+                        MainActivity.this.syncActiveEditorState();
                     }
                 }
             } catch (Exception e) {
@@ -236,7 +245,32 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     public boolean onCreateOptionsMenu(Menu menu) {
         return true;
     }
-public void profileSettingsChanged(int i) {
+    private FragMainContent getMainContentFragment() {
+        FragmentManager fm = getSupportFragmentManager();
+        Fragment tagged = fm.findFragmentByTag(TAG_MAIN_CONTENT);
+        if (tagged instanceof FragMainContent) {
+            return (FragMainContent) tagged;
+        }
+        Fragment byId = fm.findFragmentById(R.id.containerView);
+        if (byId instanceof FragMainContent) {
+            return (FragMainContent) byId;
+        }
+        return null;
+    }
+
+    private FragProfilePanel getActiveProfileEditor() {
+        FragmentManager fm = getSupportFragmentManager();
+        if (fm.getBackStackEntryCount() == 0) {
+            return null;
+        }
+        Fragment fragment = fm.findFragmentByTag(TAG_PROFILE_EDITOR);
+        if (fragment instanceof FragProfilePanel && fragment.isAdded() && !fragment.isRemoving() && fragment.isVisible()) {
+            return (FragProfilePanel) fragment;
+        }
+        return null;
+    }
+
+    public void profileSettingsChanged(int i) {
         FragMainContent fragMainContent;
         FragProfilePanel fragProfilePanel;
         // Never let a profile refresh re-select a tab while Dolby is off. The
@@ -252,7 +286,13 @@ public void profileSettingsChanged(int i) {
                 releaseDolbyAudio();
             }
         }
-        if (getSupportFragmentManager().getBackStackEntryCount() != 0 || (fragMainContent = (FragMainContent) getSupportFragmentManager().findFragmentById(R.id.containerView)) == null) {
+        FragProfilePanel editorPanel = getActiveProfileEditor();
+        if (editorPanel != null) {
+            editorPanel.updateProfilePanel(i);
+            updateEditorActionBarTitle(i);
+            return;
+        }
+        if (getSupportFragmentManager().getBackStackEntryCount() != 0 || (fragMainContent = getMainContentFragment()) == null) {
             return;
         }
         FragProfilePresets fragProfilePresets = (FragProfilePresets) fragMainContent.getChildFragmentManager().findFragmentById(R.id.fragProfilePanel);
@@ -264,7 +304,8 @@ public void profileSettingsChanged(int i) {
         }
         fragProfilePanel.updateProfilePanel(i);
     }
-public int getActiveDevices() {
+
+    public int getActiveDevices() {
         try {
             return ((Integer) methodGetDevicesForStream.invoke(mAudioManager, 3)).intValue();
         } catch (Exception e) {
@@ -277,7 +318,12 @@ public int getActiveDevices() {
         FragMainContent fragMainContent;
         FragProfilePanel fragProfilePanel;
         DolbyAudioEffect dolbyAudioEffect;
-        if (getSupportFragmentManager().getBackStackEntryCount() != 0 || (fragMainContent = (FragMainContent) getSupportFragmentManager().findFragmentById(R.id.containerView)) == null) {
+        FragProfilePanel editorPanel = getActiveProfileEditor();
+        if (editorPanel != null) {
+            editorPanel.setGeqViewEnabled();
+            return;
+        }
+        if (getSupportFragmentManager().getBackStackEntryCount() != 0 || (fragMainContent = getMainContentFragment()) == null) {
             return;
         }
         FragProfilePresets fragProfilePresets = (FragProfilePresets) fragMainContent.getChildFragmentManager().findFragmentById(R.id.fragProfilePanel);
@@ -295,6 +341,14 @@ public int getActiveDevices() {
         fragProfilePanel.setGeqViewEnabled();
     }
 
+    @Override
+    protected void onApplyThemeResource(Resources.Theme theme, int resid, boolean first) {
+        super.onApplyThemeResource(theme, resid, first);
+        int themeColor = getSharedPreferences(DAXApplication.APPEARANCE_PREFERENCES, MODE_PRIVATE)
+                .getInt(DAXApplication.APPEARANCE_THEME_COLOR, DAXApplication.THEME_COLOR_MONOCHROME);
+        theme.applyStyle(DAXApplication.getThemeOverlayResId(themeColor), true);
+    }
+
     @Override // android.support.v7.app.AppCompatActivity, android.support.v4.app.FragmentActivity, android.support.v4.app.SupportActivity, android.app.Activity
     protected void onCreate(Bundle bundle) {
         ViewGroup viewGroup;
@@ -303,6 +357,9 @@ public int getActiveDevices() {
                 getSharedPreferences(DAXApplication.APPEARANCE_PREFERENCES, MODE_PRIVATE)
                         .getInt(DAXApplication.APPEARANCE_MODE, DAXApplication.APPEARANCE_DARK));
         super.onCreate(bundle);
+        int themeColor = getSharedPreferences(DAXApplication.APPEARANCE_PREFERENCES, MODE_PRIVATE)
+                .getInt(DAXApplication.APPEARANCE_THEME_COLOR, DAXApplication.THEME_COLOR_MONOCHROME);
+        getTheme().applyStyle(DAXApplication.getThemeOverlayResId(themeColor), true);
         this.mProductVersion = DAXApplication.getInstance().getProductVersion();
         String str = this.mProductVersion;
         if (str == null) {
@@ -362,20 +419,22 @@ public int getActiveDevices() {
         // Let the window determine orientation so short split-screen windows
         // are laid out at their actual size instead of portrait compatibility bounds.
         setContentView(R.layout.activity_main);
+        applyAdaptivePowerLayout(getResources().getConfiguration(), isInMultiWindowMode());
         updateSystemBarAppearance();
         if (Build.VERSION.SDK_INT >= 21) {
-            getWindow().setStatusBarColor(getResources().getColor(R.color.colorStatusBar, getTheme()));
-            getWindow().setNavigationBarColor(getResources().getColor(R.color.colorNavBackground, getTheme()));
+            getWindow().setStatusBarColor(DAXApplication.resolveThemeColor(this, R.attr.m3Surface, R.color.colorStatusBar));
+            getWindow().setNavigationBarColor(DAXApplication.resolveThemeColor(this, R.attr.m3Surface, R.color.m3Surface));
         }
         Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayShowTitleEnabled(false);
-            getSupportActionBar().setDisplayShowHomeEnabled(true);
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            getSupportActionBar().setDisplayShowHomeEnabled(false);
+            getSupportActionBar().setDisplayHomeAsUpEnabled(false);
         }
         this.mDrawerLayout = (DrawerLayout) findViewById(R.id.drawer_layout);
         this.mDrawerToggle = new ActionBarDrawerToggle(this, this.mDrawerLayout, toolbar, R.string.navigation_drawer_open, R.string.navigation_drawer_close);
+        this.mDrawerToggle.setDrawerIndicatorEnabled(false);
         this.mDrawerToggle.setToolbarNavigationClickListener(new View.OnClickListener() { // from class: com.dolby.daxappui.-$$Lambda$MainActivity$HSGO6IFSkcelc_691wXyeHK-KLk
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
@@ -383,30 +442,50 @@ public int getActiveDevices() {
             }
         });
         this.mDrawerLayout.addDrawerListener(this.mDrawerToggle);
-        this.mDrawerToggle.syncState();
+        this.mDrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
         final NavigationView navigationView = (NavigationView) findViewById(R.id.nav_view);
         navigationView.setNavigationItemSelectedListener(this);
         navigationView.setItemIconTintList(null);
-        FragmentTransaction beginTransaction = getSupportFragmentManager().beginTransaction();
-        beginTransaction.replace(R.id.containerView, new FragMainContent());
-        beginTransaction.commit();
+        View settingsButton = findViewById(R.id.settingsButton);
+        if (settingsButton != null) {
+            settingsButton.setOnClickListener(view -> openSettingsPage());
+        }
+        View toolbarPowerButton = findViewById(R.id.toolbarPowerButton);
+        if (toolbarPowerButton != null) {
+            toolbarPowerButton.setOnClickListener(view -> togglePowerFromToolbar());
+            toolbarPowerButton.setSoundEffectsEnabled(false);
+            boolean initialPowerOn = true;
+            if (this.mDolbyAudio != null) {
+                try {
+                    initialPowerOn = this.mDolbyAudio.getDsOn();
+                } catch (Exception ignored) {}
+            }
+            updateToolbarPowerButton(initialPowerOn);
+        }
+        final FragmentManager fm = getSupportFragmentManager();
+        if (bundle == null) {
+            FragmentTransaction beginTransaction = fm.beginTransaction();
+            beginTransaction.replace(R.id.containerView, new FragMainContent(), TAG_MAIN_CONTENT);
+            beginTransaction.commit();
+        }
+        fm.addOnBackStackChangedListener(() -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+            syncChromeForBackStack(fm);
+        });
         this.mPowerOffLayout = (RelativeLayout) getLayoutInflater().inflate(R.layout.power_off, (ViewGroup) null).findViewById(R.id.poweroffLayout);
         this.mPowerOffLayout.setLayoutParams(new RelativeLayout.LayoutParams(-1, -1));
-        if (this.mDrawerLayout != null) {
-            ViewGroup viewGroup3 = (ViewGroup) this.mPowerOffLayout.getParent();
-            if (viewGroup3 != null) {
-                viewGroup3.removeView(this.mPowerOffLayout);
-            }
-            this.mDrawerLayout.addView(this.mPowerOffLayout);
-        }
         if (this.mTabletLayout && (supportActionBar = getSupportActionBar()) != null) {
-            supportActionBar.setBackgroundDrawable(new ColorDrawable(getResources().getColor(R.color.colorTitleBar, getTheme())));
+            supportActionBar.setBackgroundDrawable(new ColorDrawable(DAXApplication.resolveThemeColor(this, R.attr.m3Surface, R.color.colorTitleBar)));
         }
-        TextView textView = (TextView) findViewById(R.id.powerOffText);
-        if (substring.equals("DS1")) {
-            textView.setText(getResources().getString(R.string.ds1_power_off_text));
-        } else {
-            textView.setText(getResources().getString(R.string.power_off_text));
+        TextView textView = (TextView) this.mPowerOffLayout.findViewById(R.id.powerOffText);
+        if (textView != null) {
+            if (substring.equals("DS1")) {
+                textView.setText(getResources().getString(R.string.ds1_power_off_text));
+            } else {
+                textView.setText(getResources().getString(R.string.power_off_text));
+            }
         }
         this.mHandler = new Handler();
         final LinearLayout linearLayout = (LinearLayout) findViewById(R.id.mainLayout);
@@ -451,6 +530,9 @@ public int getActiveDevices() {
                     }
                 });
             }
+        }
+        if (bundle != null && fm.getBackStackEntryCount() > 0) {
+            syncChromeForBackStack(fm);
         }
     }
 
@@ -499,6 +581,8 @@ public int getActiveDevices() {
         }
         if (getSupportFragmentManager().getBackStackEntryCount() == 0) {
             setInitUIState();
+        } else {
+            syncActiveEditorState();
         }
     }
 
@@ -506,6 +590,61 @@ public int getActiveDevices() {
     public void onStart() {
         super.onStart();
         this.mDevice = getActiveDevices();
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applyAdaptivePowerLayout(newConfig, isInMultiWindowMode());
+    }
+
+    @Override
+    public void onMultiWindowModeChanged(boolean isInMultiWindowMode, Configuration newConfig) {
+        super.onMultiWindowModeChanged(isInMultiWindowMode, newConfig);
+        applyAdaptivePowerLayout(newConfig, isInMultiWindowMode);
+    }
+
+    private void applyAdaptivePowerLayout(Configuration configuration, boolean inMultiWindow) {
+        Configuration cfg = configuration != null ? configuration : getResources().getConfiguration();
+        boolean ultraCompact = cfg.screenHeightDp > 0 && cfg.screenHeightDp < 340;
+        boolean compact = ultraCompact || inMultiWindow || (cfg.screenHeightDp > 0 && cfg.screenHeightDp < 560);
+        boolean atRoot = getSupportFragmentManager().getBackStackEntryCount() == 0;
+
+        View powerDock = findViewById(R.id.powerDockContainer);
+        if (powerDock != null) {
+            if (inMultiWindow) {
+                powerDock.setVisibility(View.GONE);
+            } else {
+                powerDock.setVisibility(atRoot ? View.VISIBLE : View.GONE);
+                float density = getResources().getDisplayMetrics().density;
+                int topPad = Math.round((ultraCompact ? 0 : (compact ? 2 : 6)) * density);
+                int bottomPad = Math.round((ultraCompact ? 4 : (compact ? 6 : 14)) * density);
+                powerDock.setPadding(
+                        powerDock.getPaddingLeft(),
+                        topPad,
+                        powerDock.getPaddingRight(),
+                        bottomPad);
+            }
+        }
+
+        View toolbarPowerButton = findViewById(R.id.toolbarPowerButton);
+        if (toolbarPowerButton != null) {
+            toolbarPowerButton.setVisibility(inMultiWindow ? View.VISIBLE : View.GONE);
+        }
+
+        FragPower fragPower = (FragPower) getSupportFragmentManager().findFragmentById(R.id.fragPower);
+        if (fragPower != null) {
+            fragPower.applyAdaptiveSizing(compact, ultraCompact);
+        }
+
+        FragMainContent rootMain = getMainContentFragment();
+        if (rootMain != null && rootMain.isAdded()) {
+            FragProfilePresets presets = (FragProfilePresets) rootMain.getChildFragmentManager()
+                    .findFragmentById(R.id.fragProfilePanel);
+            if (presets != null) {
+                presets.setSplitScreenMode(inMultiWindow);
+            }
+        }
     }
 
     @Override // android.app.Activity, android.view.Window.Callback
@@ -541,6 +680,8 @@ public int getActiveDevices() {
         }
         if (getSupportFragmentManager().getBackStackEntryCount() == 0) {
             setInitUIState();
+        } else {
+            syncActiveEditorState();
         }
     }
 
@@ -568,7 +709,7 @@ public int getActiveDevices() {
 
     @Override // android.support.v4.app.FragmentActivity, android.app.Activity
     public void onBackPressed() {
-        if (this.mDrawerLayout.isDrawerOpen(8388611)) {
+        if (this.mDrawerLayout != null && this.mDrawerLayout.isDrawerOpen(8388611)) {
             this.mDrawerLayout.closeDrawer(8388611);
             return;
         }
@@ -577,28 +718,274 @@ public int getActiveDevices() {
             super.onBackPressed();
             return;
         }
-        supportFragmentManager.executePendingTransactions();
-        supportFragmentManager.popBackStack();
-        ((RelativeLayout) findViewById(R.id.dolbyToolbar)).setVisibility(View.VISIBLE);
+        supportFragmentManager.popBackStackImmediate();
+        syncChromeForBackStack(supportFragmentManager);
+    }
+
+    private void restoreRootChrome() {
+        View dolbyToolbar = findViewById(R.id.dolbyToolbar);
+        if (dolbyToolbar != null) {
+            dolbyToolbar.setVisibility(View.VISIBLE);
+        }
+        View editorToolbarActions = findViewById(R.id.editorToolbarActions);
+        if (editorToolbarActions != null) {
+            editorToolbarActions.setVisibility(View.GONE);
+        }
         View logoView = findViewById(R.id.dsLogoText);
         if (logoView != null) {
             logoView.setVisibility(View.VISIBLE);
         }
+        applyAdaptivePowerLayout(getResources().getConfiguration(), isInMultiWindowMode());
         ActionBar supportActionBar = getSupportActionBar();
         if (supportActionBar != null) {
-            if (this.mTabletLayout) {
-                supportActionBar.setBackgroundDrawable(new ColorDrawable(getResources().getColor(R.color.colorTitleBar, getTheme())));
-            } else {
-                supportActionBar.setBackgroundDrawable(new ColorDrawable(getResources().getColor(R.color.colorTitleBar, getTheme())));
-            }
+            supportActionBar.setBackgroundDrawable(new ColorDrawable(DAXApplication.resolveThemeColor(this, R.attr.m3Surface, R.color.colorTitleBar)));
             supportActionBar.setDisplayShowTitleEnabled(false);
+            supportActionBar.setDisplayShowHomeEnabled(false);
+            supportActionBar.setDisplayHomeAsUpEnabled(false);
         }
-        supportFragmentManager.executePendingTransactions();
-        if (supportFragmentManager.getBackStackEntryCount() == 0) {
-            this.mDrawerToggle.setDrawerIndicatorEnabled(true);
-            this.mDrawerLayout.setDrawerLockMode(0);
+        NavigationView navigationView = findViewById(R.id.nav_view);
+        if (navigationView != null) {
+            MenuItem exploreItem = navigationView.getMenu().findItem(R.id.nav_exploredolby);
+            if (exploreItem != null) {
+                exploreItem.setChecked(false);
+            }
+        }
+        this.mDrawerToggle.setDrawerIndicatorEnabled(false);
+        this.mDrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
+    }
+
+    private void applyEditorChrome(int profile) {
+        View dolbyToolbar = findViewById(R.id.dolbyToolbar);
+        if (dolbyToolbar != null) {
+            dolbyToolbar.setVisibility(View.GONE);
+        }
+        View editorToolbarActions = findViewById(R.id.editorToolbarActions);
+        if (editorToolbarActions != null) {
+            editorToolbarActions.setVisibility(View.VISIBLE);
+        }
+        View logoView = findViewById(R.id.dsLogoText);
+        if (logoView != null) {
+            logoView.setVisibility(View.GONE);
+        }
+        View powerDock = findViewById(R.id.powerDockContainer);
+        if (powerDock != null) {
+            powerDock.setVisibility(View.GONE);
+        }
+        ActionBar supportActionBar = getSupportActionBar();
+        if (supportActionBar != null) {
+            supportActionBar.setBackgroundDrawable(new ColorDrawable(DAXApplication.resolveThemeColor(this, R.attr.m3Surface, R.color.colorTitleBar)));
+            supportActionBar.setDisplayShowHomeEnabled(true);
+            supportActionBar.setDisplayHomeAsUpEnabled(true);
+            supportActionBar.setDisplayShowTitleEnabled(true);
+            updateEditorActionBarTitle(profile);
+        }
+        this.mDrawerToggle.setDrawerIndicatorEnabled(false);
+        this.mDrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
+    }
+
+    private void applySettingsChrome() {
+        View dolbyToolbar = findViewById(R.id.dolbyToolbar);
+        if (dolbyToolbar != null) {
+            dolbyToolbar.setVisibility(View.GONE);
+        }
+        View editorToolbarActions = findViewById(R.id.editorToolbarActions);
+        if (editorToolbarActions != null) {
+            editorToolbarActions.setVisibility(View.GONE);
+        }
+        View logoView = findViewById(R.id.dsLogoText);
+        if (logoView != null) {
+            logoView.setVisibility(View.GONE);
+        }
+        View powerDock = findViewById(R.id.powerDockContainer);
+        if (powerDock != null) {
+            powerDock.setVisibility(View.GONE);
+        }
+        ActionBar supportActionBar = getSupportActionBar();
+        if (supportActionBar != null) {
+            supportActionBar.setBackgroundDrawable(new ColorDrawable(DAXApplication.resolveThemeColor(this, R.attr.m3Surface, R.color.colorTitleBar)));
+            supportActionBar.setDisplayShowHomeEnabled(true);
+            supportActionBar.setDisplayHomeAsUpEnabled(true);
+            supportActionBar.setDisplayShowTitleEnabled(true);
+            supportActionBar.setTitle(R.string.settings_title);
+        }
+        this.mDrawerToggle.setDrawerIndicatorEnabled(false);
+        this.mDrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
+    }
+
+    private void applyExploreChrome(CharSequence title) {
+        View dolbyToolbar = findViewById(R.id.dolbyToolbar);
+        if (dolbyToolbar != null) {
+            dolbyToolbar.setVisibility(View.GONE);
+        }
+        View editorToolbarActions = findViewById(R.id.editorToolbarActions);
+        if (editorToolbarActions != null) {
+            editorToolbarActions.setVisibility(View.GONE);
+        }
+        View logoView = findViewById(R.id.dsLogoText);
+        if (logoView != null) {
+            logoView.setVisibility(View.GONE);
+        }
+        View powerDock = findViewById(R.id.powerDockContainer);
+        if (powerDock != null) {
+            powerDock.setVisibility(View.GONE);
+        }
+        ActionBar supportActionBar = getSupportActionBar();
+        if (supportActionBar != null) {
+            supportActionBar.setBackgroundDrawable(new ColorDrawable(DAXApplication.resolveThemeColor(this, R.attr.m3Surface, R.color.colorActionBar)));
+            supportActionBar.setDisplayShowHomeEnabled(true);
+            supportActionBar.setDisplayHomeAsUpEnabled(true);
+            supportActionBar.setDisplayShowTitleEnabled(true);
+            SpannableStringBuilder spannableStringBuilder = new SpannableStringBuilder(title);
+            spannableStringBuilder.setSpan(new TypefaceSpan("fonts/SourceSansPro-Regular.otf"), 0, spannableStringBuilder.length(), 33);
+            supportActionBar.setTitle(spannableStringBuilder);
+        }
+        this.mDrawerToggle.setDrawerIndicatorEnabled(false);
+        this.mDrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
+    }
+
+    private void updateEditorActionBarTitle(int profile) {
+        ActionBar supportActionBar = getSupportActionBar();
+        if (supportActionBar == null || !SpatialAudioProfile.isVisible(profile)) {
+            return;
+        }
+        String[] names = DAXApplication.getInstance().getProfileNames();
+        int pos = SpatialAudioProfile.toPosition(profile);
+        if (pos >= 0 && pos < names.length) {
+            supportActionBar.setTitle(names[pos]);
+        }
+    }
+
+    private void syncActiveEditorState() {
+        FragProfilePanel editorPanel = getActiveProfileEditor();
+        if (editorPanel == null) {
+            return;
+        }
+        DolbyAudioEffect effect = getDolbyAudioEffect();
+        if (effect == null) {
+            return;
+        }
+        try {
+            if (!effect.getDsOn()) {
+                getSupportFragmentManager().popBackStackImmediate(TAG_PROFILE_EDITOR, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+                restoreRootChrome();
+                setInitUIState();
+                return;
+            }
+            int activeProfile = effect.getProfile();
+            if (!SpatialAudioProfile.isVisible(activeProfile)) {
+                activeProfile = 0;
+            }
+            editorPanel.updateProfilePanel(activeProfile);
+            updateEditorActionBarTitle(activeProfile);
+        } catch (Exception e) {
+            Log.w("MainActivity", "Error syncing active editor state", e);
+        }
+    }
+
+    @Override // com.dolby.daxappui.IDsFragObserver
+    public void openProfileEditor(int profile) {
+        if (!SpatialAudioProfile.isVisible(profile) || this.mTabletLayout) {
+            return;
+        }
+        DolbyAudioEffect effect = getDolbyAudioEffect();
+        if (effect != null) {
+            try {
+                if (!effect.getDsOn()) {
+                    return;
+                }
+            } catch (Exception e) {
+                Log.w("MainActivity", "Error checking DsOn in openProfileEditor", e);
+            }
+        }
+        FragmentManager fm = getSupportFragmentManager();
+        if (fm.getBackStackEntryCount() > 0) {
+            return;
+        }
+        FragMainContent mainFrag = getMainContentFragment();
+        FragmentTransaction tx = fm.beginTransaction();
+        tx.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out,
+                android.R.anim.fade_in, android.R.anim.fade_out);
+        if (mainFrag != null) {
+            tx.hide(mainFrag);
+        }
+        tx.add(R.id.containerView, FragProfilePanel.newInstance(profile), TAG_PROFILE_EDITOR);
+        tx.addToBackStack(TAG_PROFILE_EDITOR);
+        tx.commit();
+        applyEditorChrome(profile);
+    }
+
+    private void syncChromeForBackStack(FragmentManager fm) {
+        int count = fm.getBackStackEntryCount();
+        Log.d("MainActivity", "syncChromeForBackStack count=" + count);
+        if (count == 0) {
+            restoreRootChrome();
             setInitUIState();
+            return;
         }
+        String topTag = fm.getBackStackEntryAt(count - 1).getName();
+        Log.d("MainActivity", "syncChromeForBackStack topTag=" + topTag);
+        if (TAG_EXPLORE_DOLBY.equals(topTag)) {
+            applyExploreChrome(getString(R.string.explore_dolby));
+        } else if (TAG_SETTINGS.equals(topTag)) {
+            applySettingsChrome();
+        } else if (TAG_PROFILE_EDITOR.equals(topTag)) {
+            Fragment editor = fm.findFragmentByTag(TAG_PROFILE_EDITOR);
+            int editorProfile = 0;
+            if (editor instanceof FragProfilePanel) {
+                editorProfile = ((FragProfilePanel) editor).mNum;
+            }
+            if (!SpatialAudioProfile.isVisible(editorProfile) && this.mDolbyAudio != null) {
+                try {
+                    editorProfile = this.mDolbyAudio.getProfile();
+                } catch (Exception ignored) {
+                    editorProfile = 0;
+                }
+            }
+            applyEditorChrome(editorProfile);
+        }
+    }
+
+    private void openSettingsPage() {
+        FragmentManager fm = getSupportFragmentManager();
+        if (fm.getBackStackEntryCount() > 0) {
+            return;
+        }
+        FragMainContent mainFrag = getMainContentFragment();
+        FragmentTransaction tx = fm.beginTransaction();
+        tx.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out,
+                android.R.anim.fade_in, android.R.anim.fade_out);
+        if (mainFrag != null) {
+            tx.hide(mainFrag);
+        }
+        tx.add(R.id.containerView, new FragSettings(), TAG_SETTINGS);
+        tx.addToBackStack(TAG_SETTINGS);
+        tx.commit();
+        applySettingsChrome();
+    }
+
+    void openExploreDolby() {
+        FragmentManager fm = getSupportFragmentManager();
+        int count = fm.getBackStackEntryCount();
+        Fragment currentTop;
+        if (count > 0) {
+            String topTag = fm.getBackStackEntryAt(count - 1).getName();
+            if (TAG_EXPLORE_DOLBY.equals(topTag)) {
+                return;
+            }
+            currentTop = fm.findFragmentByTag(topTag);
+        } else {
+            currentTop = getMainContentFragment();
+        }
+        FragmentTransaction beginTransaction = fm.beginTransaction();
+        beginTransaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out,
+                android.R.anim.fade_in, android.R.anim.fade_out);
+        if (currentTop != null && currentTop.isAdded()) {
+            beginTransaction.hide(currentTop);
+        }
+        beginTransaction.add(R.id.containerView, new FragExploreDolbyAtmos(), TAG_EXPLORE_DOLBY);
+        beginTransaction.addToBackStack(TAG_EXPLORE_DOLBY);
+        beginTransaction.commit();
+        applyExploreChrome(getString(R.string.explore_dolby));
     }
 
     @Override // android.support.v7.app.AppCompatActivity, android.support.v4.app.FragmentActivity, android.support.v4.app.SupportActivity, android.app.Activity
@@ -614,6 +1001,10 @@ public int getActiveDevices() {
 
     @Override // android.app.Activity
     public boolean onOptionsItemSelected(MenuItem menuItem) {
+        if (menuItem != null && menuItem.getItemId() == android.R.id.home && getSupportFragmentManager().getBackStackEntryCount() > 0) {
+            onBackPressed();
+            return true;
+        }
         return super.onOptionsItemSelected(menuItem);
     }
 
@@ -621,10 +1012,7 @@ public int getActiveDevices() {
     public boolean onNavigationItemSelected(MenuItem menuItem) {
         int itemId = menuItem.getItemId();
         if (itemId == R.id.nav_exploredolby) {
-            FragmentTransaction beginTransaction = getSupportFragmentManager().beginTransaction();
-            beginTransaction.replace(R.id.containerView, new FragExploreDolbyAtmos());
-            beginTransaction.addToBackStack(null);
-            beginTransaction.commit();
+            openExploreDolby();
         } else if (itemId == R.id.nav_launcher_icon) {
             MenuItem launcherItem = ((NavigationView) findViewById(R.id.nav_view)).getMenu().findItem(R.id.nav_launcher_icon);
             if (launcherItem != null) {
@@ -656,23 +1044,6 @@ public int getActiveDevices() {
             }, 250L);
             return true;
         }
-        if (itemId == R.id.nav_exploredolby) {
-            ((RelativeLayout) findViewById(R.id.dolbyToolbar)).setVisibility(View.GONE);
-            View logoView2 = findViewById(R.id.dsLogoText);
-            if (logoView2 != null) {
-                logoView2.setVisibility(View.GONE);
-            }
-            ActionBar supportActionBar = getSupportActionBar();
-            if (supportActionBar != null) {
-                supportActionBar.setBackgroundDrawable(new ColorDrawable(getResources().getColor(R.color.colorActionBar, getTheme())));
-                supportActionBar.setDisplayShowTitleEnabled(true);
-                SpannableStringBuilder spannableStringBuilder = new SpannableStringBuilder(menuItem.getTitle());
-                spannableStringBuilder.setSpan(new TypefaceSpan("fonts/SourceSansPro-Regular.otf"), 0, spannableStringBuilder.length(), 33);
-                supportActionBar.setTitle(spannableStringBuilder);
-            }
-            this.mDrawerToggle.setDrawerIndicatorEnabled(false);
-            this.mDrawerLayout.setDrawerLockMode(1);
-        }
         this.mHandler.postDelayed(new Runnable() { // from class: com.dolby.daxappui.MainActivity.4
             @Override // java.lang.Runnable
             public void run() {
@@ -682,7 +1053,7 @@ public int getActiveDevices() {
         return true;
     }
 
-    private void showResetConfirmationDialog() {
+    void showResetConfirmationDialog() {
         if (this.mResetConfirmationDialog != null && this.mResetConfirmationDialog.isShowing()) {
             return;
         }
@@ -850,113 +1221,145 @@ public int getActiveDevices() {
         }
     }
 
+    private void togglePowerFromToolbar() {
+        FragPower fragPower = (FragPower) getSupportFragmentManager().findFragmentById(R.id.fragPower);
+        if (fragPower != null) {
+            fragPower.togglePower();
+            return;
+        }
+        DolbyAudioEffect effect = getDolbyAudioEffect();
+        if (effect == null) {
+            return;
+        }
+        try {
+            if (!effect.hasControl()) {
+                releaseDolbyAudio();
+                effect = getDolbyAudioEffect();
+                if (effect == null) {
+                    return;
+                }
+            }
+            boolean nextEnabled = !effect.getDsOn();
+            if (effect.hasControl()) {
+                effect.setDsOn(nextEnabled);
+                SpatialAudioProfile.applyDolbyPower(this, effect);
+                dsPowerChanged(nextEnabled);
+            }
+        } catch (Exception e) {
+            Log.e("MainActivity", "togglePowerFromToolbar(): Error toggling DsOn", e);
+        }
+    }
+
+    private void updateToolbarPowerButton(boolean enabled) {
+        ImageButton toolbarPowerButton = findViewById(R.id.toolbarPowerButton);
+        if (toolbarPowerButton == null) {
+            return;
+        }
+        toolbarPowerButton.setSelected(enabled);
+        int fgColor = enabled
+                ? DAXApplication.resolveThemeColor(this, R.attr.m3OnPrimary, R.color.m3OnPrimary)
+                : DAXApplication.resolveThemeColor(this, R.attr.m3OnSurfaceVariant, R.color.m3OnSurfaceVariant);
+        toolbarPowerButton.setColorFilter(fgColor, PorterDuff.Mode.SRC_IN);
+    }
+
     public void dsPowerChanged(boolean z) {
         FragMainContent fragMainContent;
         FragMainContent fragMainContent2;
         ViewGroup viewGroup;
-        ProfileTabLayout tabLayout = (ProfileTabLayout) findViewById(R.id.profiletable);
-        ViewPager viewPager = (ViewPager) findViewById(R.id.profileViewpager);
+        FragPower fragPower = (FragPower) getSupportFragmentManager().findFragmentById(R.id.fragPower);
+        if (fragPower != null) {
+            fragPower.updatePowerUI(z);
+        }
+        updateToolbarPowerButton(z);
         ListView listView = (ListView) findViewById(R.id.presetsListView);
-        ImageView imageView = (ImageView) findViewById(R.id.powerButtonOn);
+        if (!z && getActiveProfileEditor() != null) {
+            getSupportFragmentManager().popBackStackImmediate(TAG_PROFILE_EDITOR, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+            restoreRootChrome();
+        }
+        FragMainContent rootMain = getMainContentFragment();
+        FragProfilePresets fragProfilePresets = rootMain == null ? null
+                : (FragProfilePresets) rootMain.getChildFragmentManager().findFragmentById(R.id.fragProfilePanel);
+        if (fragProfilePresets != null) {
+            fragProfilePresets.setDolbyEnabled(z);
+        }
         if (z) {
             RelativeLayout relativeLayout = this.mPowerOffLayout;
             if (relativeLayout != null && (viewGroup = (ViewGroup) relativeLayout.getParent()) != null) {
                 viewGroup.removeView(this.mPowerOffLayout);
             }
-            imageView.setImageDrawable(getResources().getDrawable(R.drawable.btn_power_on_titlebar, getTheme()));
             ActionBar supportActionBar = getSupportActionBar();
             if (supportActionBar != null) {
-                if (this.mTabletLayout) {
-                    supportActionBar.setBackgroundDrawable(new ColorDrawable(getResources().getColor(R.color.colorTitleBar, getTheme())));
-                } else {
-                    supportActionBar.setBackgroundDrawable(new ColorDrawable(getResources().getColor(R.color.colorTitleBar, getTheme())));
-                }
-                supportActionBar.setDisplayShowHomeEnabled(true);
-                supportActionBar.setDisplayHomeAsUpEnabled(true);
-                supportActionBar.setHomeButtonEnabled(true);
+                supportActionBar.setBackgroundDrawable(new ColorDrawable(DAXApplication.resolveThemeColor(this, R.attr.m3Surface, R.color.colorTitleBar)));
+                boolean atRoot = getSupportFragmentManager().getBackStackEntryCount() == 0;
+                supportActionBar.setDisplayShowHomeEnabled(!atRoot);
+                supportActionBar.setDisplayHomeAsUpEnabled(!atRoot);
             }
-            if (tabLayout != null) {
-                tabLayout.setBackgroundColor(getResources().getColor(R.color.colorTitleBar, getTheme()));
-                tabLayout.setDolbyEnabled(true);
-                if (this.mDolbyAudio != null) {
-                    try {
-                        int profile = this.mDolbyAudio.getProfile();
-                        if (SpatialAudioProfile.isVisible(profile)) {
-                            profileSettingsChanged(profile);
-                        }
-                    } catch (RuntimeException e) {
-                        Log.w("MainActivity", "Unable to refresh profile selection", e);
+            if (this.mDolbyAudio != null) {
+                try {
+                    int profile = this.mDolbyAudio.getProfile();
+                    if (SpatialAudioProfile.isVisible(profile)) {
+                        profileSettingsChanged(profile);
                     }
+                } catch (RuntimeException e) {
+                    Log.w("MainActivity", "Unable to refresh profile selection", e);
                 }
-            }
-            if (viewPager != null) {
-                viewPager.setVisibility(0);
             }
             if (listView != null) {
                 listView.setEnabled(true);
             }
-            if (getSupportFragmentManager().getBackStackEntryCount() == 0 && (fragMainContent2 = (FragMainContent) getSupportFragmentManager().findFragmentById(R.id.containerView)) != null && fragMainContent2.getView() != null && this.mTabletLayout) {
+            if (getSupportFragmentManager().getBackStackEntryCount() == 0 && (fragMainContent2 = getMainContentFragment()) != null && fragMainContent2.getView() != null && this.mTabletLayout) {
                 FragProfilePanel fragProfilePanel = (FragProfilePanel) fragMainContent2.getChildFragmentManager().findFragmentById(R.id.fragProfilePanelTablet);
                 if (fragProfilePanel != null && fragProfilePanel.getView() != null) {
-                    fragProfilePanel.getView().setVisibility(0);
+                    fragProfilePanel.getView().setVisibility(View.VISIBLE);
                 }
-                ((RelativeLayout) fragMainContent2.getView().findViewById(R.id.titleBar)).setBackgroundColor(getResources().getColor(R.color.colorTitleBar, getTheme()));
+                ((RelativeLayout) fragMainContent2.getView().findViewById(R.id.titleBar)).setBackgroundColor(DAXApplication.resolveThemeColor(this, R.attr.m3Surface, R.color.colorTitleBar));
             }
-            this.mDrawerLayout.setDrawerLockMode(0);
-            this.mDrawerToggle.setDrawerIndicatorEnabled(true);
-            this.mDrawerToggle.getDrawerArrowDrawable().setColor(
-                    getResources().getColor(R.color.colorNavText, getTheme()));
-            this.mDrawerToggle.syncState();
+            if (getSupportFragmentManager().getBackStackEntryCount() == 0) {
+                this.mDrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
+                this.mDrawerToggle.setDrawerIndicatorEnabled(false);
+            }
             return;
         }
-        this.mDrawerLayout.setDrawerLockMode(1);
-        if (getSupportFragmentManager().getBackStackEntryCount() == 0 && (fragMainContent = (FragMainContent) getSupportFragmentManager().findFragmentById(R.id.containerView)) != null && fragMainContent.getView() != null && this.mTabletLayout) {
+        if (getSupportFragmentManager().getBackStackEntryCount() == 0 && (fragMainContent = getMainContentFragment()) != null && fragMainContent.getView() != null && this.mTabletLayout) {
             FragProfilePanel fragProfilePanel2 = (FragProfilePanel) fragMainContent.getChildFragmentManager().findFragmentById(R.id.fragProfilePanelTablet);
             if (fragProfilePanel2 != null && fragProfilePanel2.getView() != null) {
-                fragProfilePanel2.getView().setVisibility(4);
+                fragProfilePanel2.getView().setVisibility(View.INVISIBLE);
             }
-            ((RelativeLayout) fragMainContent.getView().findViewById(R.id.titleBar)).setBackground(new ColorDrawable(getResources().getColor(R.color.dup_0x7f05002d, getTheme())));
+            ((RelativeLayout) fragMainContent.getView().findViewById(R.id.titleBar)).setBackground(new ColorDrawable(DAXApplication.resolveThemeColor(this, R.attr.m3SurfaceContainer, R.color.dup_0x7f05002d)));
         }
         if (listView != null) {
             listView.setEnabled(false);
         }
-        if (viewPager != null) {
-            viewPager.setVisibility(4);
-        }
-        if (tabLayout != null) {
-            tabLayout.setBackgroundColor(getResources().getColor(R.color.colorMainBackground, getTheme()));
-            tabLayout.setDolbyEnabled(false);
-        }
-        ActionBar supportActionBar2 = getSupportActionBar();
-        if (supportActionBar2 != null) {
-            supportActionBar2.setDisplayHomeAsUpEnabled(false);
-            supportActionBar2.setDisplayShowHomeEnabled(true);
-            supportActionBar2.setHomeButtonEnabled(false);
-            this.mDrawerToggle.getDrawerArrowDrawable().setColor(
-                    getResources().getColor(R.color.colorProfileTextOff, getTheme()));
-            this.mDrawerToggle.syncState();
-            if (this.mTabletLayout) {
-                supportActionBar2.setBackgroundDrawable(new ColorDrawable(getResources().getColor(R.color.dup_0x7f05002d, getTheme())));
-            } else {
-                supportActionBar2.setBackgroundDrawable(new ColorDrawable(getResources().getColor(R.color.colorNavBackground, getTheme())));
+        if (this.mTabletLayout) {
+            ViewGroup containerView = (ViewGroup) findViewById(R.id.containerView);
+            if (containerView != null && this.mPowerOffLayout != null) {
+                ViewGroup viewGroup2 = (ViewGroup) this.mPowerOffLayout.getParent();
+                if (viewGroup2 != null) {
+                    viewGroup2.removeView(this.mPowerOffLayout);
+                }
+                containerView.addView(this.mPowerOffLayout);
             }
         }
-        if (this.mDrawerLayout != null) {
-            ViewGroup viewGroup2 = (ViewGroup) this.mPowerOffLayout.getParent();
-            if (viewGroup2 != null) {
-                viewGroup2.removeView(this.mPowerOffLayout);
-            }
-            this.mDrawerLayout.addView(this.mPowerOffLayout);
+        if (getSupportFragmentManager().getBackStackEntryCount() == 0) {
+            this.mDrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
+            this.mDrawerToggle.setDrawerIndicatorEnabled(false);
         }
-        imageView.setImageDrawable(getResources().getDrawable(R.drawable.btn_power_off_titlebar, getTheme()));
     }
 
     @Override
     public void profileModificationChanged(int profile) {
-        if (!SpatialAudioProfile.isVisible(profile) || getSupportFragmentManager().getBackStackEntryCount() != 0) {
+        if (!SpatialAudioProfile.isVisible(profile)) {
             return;
         }
-        FragMainContent main = (FragMainContent) getSupportFragmentManager().findFragmentById(R.id.containerView);
+        FragProfilePanel editorPanel = getActiveProfileEditor();
+        if (editorPanel != null) {
+            editorPanel.updateResetButtonState(profile);
+            return;
+        }
+        if (getSupportFragmentManager().getBackStackEntryCount() != 0) {
+            return;
+        }
+        FragMainContent main = getMainContentFragment();
         if (main == null) {
             return;
         }
@@ -1001,7 +1404,11 @@ public int getActiveDevices() {
         DolbyAudioEffect dolbyAudioEffect = getDolbyAudioEffect();
         if (dolbyAudioEffect != null) {
             try {
-                if (dolbyAudioEffect.hasControl()) {
+                if (!dolbyAudioEffect.hasControl()) {
+                    releaseDolbyAudio();
+                    dolbyAudioEffect = getDolbyAudioEffect();
+                }
+                if (dolbyAudioEffect != null && dolbyAudioEffect.hasControl()) {
                     if (dolbyAudioEffect.getProfile() != i) {
                         dolbyAudioEffect.setProfile(i);
                     }

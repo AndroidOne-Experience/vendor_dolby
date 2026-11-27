@@ -1,7 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape android:shape="oval"
-  xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/colorSwitchOffThumb" />
-    <stroke android:width="1.0dip" android:color="@color/colorSwitchOffThumbStroke" />
-    <size android:height="21.0dip" android:width="21.0dip" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:bottom="8dp"
+        android:left="4dp"
+        android:right="4dp"
+        android:top="8dp">
+        <shape android:shape="oval">
+            <solid android:color="?attr/m3Outline" />
+            <size
+                android:width="16dp"
+                android:height="16dp" />
+        </shape>
+    </item>
+</layer-list>

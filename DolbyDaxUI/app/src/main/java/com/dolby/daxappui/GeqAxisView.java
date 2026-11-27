@@ -32,7 +32,7 @@ public class GeqAxisView extends View {
         parent.offsetDescendantRectToMyCoords(graph, graphBounds);
         float density = getResources().getDisplayMetrics().density;
         float right = graphBounds.left - getLeft() + graph.getFirstBarLeft() - 6 * density;
-        labelPaint.setColor(getResources().getColor(R.color.colorProfileDesText, getContext().getTheme()));
+        labelPaint.setColor(DAXApplication.resolveThemeColor(getContext(), R.attr.m3OnSurfaceVariant, R.color.colorProfileDesText));
         labelPaint.setTextSize(getResources().getDimension(R.dimen.geq_axis_text_size));
         // Fit the existing margin even with increased system font scaling.
         float availableWidth = Math.max(0, right - 2 * density);

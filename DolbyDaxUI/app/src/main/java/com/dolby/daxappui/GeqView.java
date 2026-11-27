@@ -259,7 +259,7 @@ public GeqView(Context context, AttributeSet attributeSet) {
 
         // Paints for Capsule Channels and Sliders
         Paint trackBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        trackBgPaint.setColor(getResources().getColor(R.color.colorGeqBackgroundBar, this.mContext.getTheme()));
+        trackBgPaint.setColor(DAXApplication.resolveThemeColor(this.mContext, R.attr.m3SurfaceContainerHigh, R.color.colorGeqBackgroundBar));
 
         Paint gainPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         Paint pillTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -290,7 +290,7 @@ public GeqView(Context context, AttributeSet attributeSet) {
 
             if (graphicEqualizerOn) {
                 RectF gainRectF = new RectF(colLeft, gainTop, colRight, trackBottom);
-                gainPaint.setColor(getResources().getColor(R.color.colorGeqBar, this.mContext.getTheme()));
+                gainPaint.setColor(DAXApplication.resolveThemeColor(this.mContext, R.attr.m3Primary, R.color.colorGeqBar));
                 canvas.drawRoundRect(gainRectF, radius, radius, gainPaint);
 
                 // Draw Vertical Gain Text (rotated -90deg)
@@ -304,10 +304,10 @@ public GeqView(Context context, AttributeSet attributeSet) {
                 if (trackBottom - gainTop < labelInset * 2.0f) {
                     // Keep the entire label on the unfilled track at low gains.
                     textY = gainTop - labelInset;
-                    textColor = getResources().getColor(R.color.colorGeqTrackText, this.mContext.getTheme());
+                    textColor = DAXApplication.resolveThemeColor(this.mContext, R.attr.m3OnSurface, R.color.colorGeqTrackText);
                 } else {
                     textY = gainTop + labelInset;
-                    textColor = getResources().getColor(R.color.colorGeqGainText, this.mContext.getTheme());
+                    textColor = DAXApplication.resolveThemeColor(this.mContext, R.attr.m3OnPrimary, R.color.colorGeqGainText);
                 }
                 textY = Math.max(trackTop + labelInset, Math.min(trackBottom - labelInset, textY));
 

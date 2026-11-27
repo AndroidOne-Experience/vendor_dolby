@@ -63,6 +63,9 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
 
     @Override // android.widget.SeekBar.OnSeekBarChangeListener
     public void onStopTrackingTouch(SeekBar seekBar) {
+        if (seekBar != null && seekBar.getId() == R.id.deButton && seekBar.getProgress() == 0 && !this.mdeState) {
+            seekBar.setVisibility(View.GONE);
+        }
     }
 
     public static FragProfilePanel newInstance(int i) {
@@ -78,21 +81,28 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
         if (z && isProfileInteractionLocked()) {
             return;
         }
-        TextView textView;
-        if (getView() == null || (textView = (TextView) getView().findViewById(R.id.ieqName)) == null) {
+        View root = getView();
+        Context ctx = this.mContext != null ? this.mContext : getContext();
+        if (root == null || ctx == null || this.mIeqName == null || i < 0 || i >= this.mIeqName.length) {
+            return;
+        }
+        TextView textView = root.findViewById(R.id.ieqName);
+        if (textView == null) {
             return;
         }
         textView.setText(this.mIeqName[i]);
-        ImageView imageView = (ImageView) getView().findViewById(R.id.icon_off);
-        LinearLayout linearLayout = (LinearLayout) getView().findViewById(R.id.equalizerListOffLayout);
-        if (i == 3) {
-            linearLayout.setBackground(ContextCompat.getDrawable(this.mContext, R.drawable.background_with_blue_shadow));
-            imageView.setImageResource(R.drawable.ic_none_on_ieq);
-        } else {
-            linearLayout.setBackground(ContextCompat.getDrawable(this.mContext, R.drawable.background_with_shadow));
-            imageView.setImageResource(R.drawable.ic_none_off_ieq);
+        ImageView imageView = root.findViewById(R.id.icon_off);
+        LinearLayout linearLayout = root.findViewById(R.id.equalizerListOffLayout);
+        if (linearLayout != null && imageView != null) {
+            if (i == 3) {
+                linearLayout.setBackground(ContextCompat.getDrawable(ctx, R.drawable.background_with_blue_shadow));
+                imageView.setImageResource(R.drawable.ic_none_on_ieq);
+            } else {
+                linearLayout.setBackground(ContextCompat.getDrawable(ctx, R.drawable.background_with_shadow));
+                imageView.setImageResource(R.drawable.ic_none_off_ieq);
+            }
         }
-        if (z) {
+        if (z && this.mFObserver != null) {
             DsClientSettings.INSTANCE.setIeqPreset(this.mFObserver, i);
             this.mFObserver.profileModificationChanged(this.mNum);
         }
@@ -100,35 +110,44 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
 
     public void setGeqViewEnabled() {
         IDsFragObserver iDsFragObserver = this.mFObserver;
-        if (iDsFragObserver != null) {
-            boolean graphicEqualizerOn = DsClientSettings.INSTANCE.getGraphicEqualizerOn(iDsFragObserver, iDsFragObserver.getActivePort());
-            View view = getView();
+        Context ctx = getContext() != null ? getContext() : this.mContext;
+        if (iDsFragObserver == null || ctx == null) {
+            return;
+        }
+        boolean graphicEqualizerOn = DsClientSettings.INSTANCE.getGraphicEqualizerOn(iDsFragObserver, iDsFragObserver.getActivePort());
+        View view = getView();
+        if (view == null) {
+            return;
+        }
+        if (this.mMask != null) {
             if (graphicEqualizerOn) {
-                if (view != null) {
-                    ViewGroup viewGroup = (ViewGroup) this.mMask.getParent();
-                    if (viewGroup != null) {
-                        viewGroup.removeView(this.mMask);
-                    }
-                    TextView textView = (TextView) view.findViewById(R.id.geqText);
-                    if (textView != null) {
-                        textView.setTextColor(getResources().getColor(R.color.colorText, getContext().getTheme()));
-                    }
+                ViewGroup viewGroup = (ViewGroup) this.mMask.getParent();
+                if (viewGroup != null) {
+                    viewGroup.removeView(this.mMask);
                 }
-            } else if (view != null) {
-                GeqViewLayout geqViewLayout = (GeqViewLayout) view.findViewById(R.id.GeqViewLayout);
-                TextView textView2 = (TextView) view.findViewById(R.id.geqText);
-                if (((ViewGroup) this.mMask.getParent()) == null) {
+                TextView textView = view.findViewById(R.id.geqText);
+                if (textView != null) {
+                    boolean isTablet = getResources().getBoolean(R.bool.tabletLayout);
+                    textView.setTextColor(DAXApplication.resolveThemeColor(ctx,
+                            isTablet ? R.attr.m3OnSurface : R.attr.m3Primary,
+                            isTablet ? R.color.colorText : R.color.m3Primary));
+                }
+            } else {
+                GeqViewLayout geqViewLayout = view.findViewById(R.id.GeqViewLayout);
+                TextView textView2 = view.findViewById(R.id.geqText);
+                if (geqViewLayout != null && this.mMask.getParent() == null) {
                     geqViewLayout.addView(this.mMask);
                 }
                 if (textView2 != null) {
-                    textView2.setTextColor(getResources().getColor(R.color.colorGeqDisableText, getContext().getTheme()));
+                    textView2.setTextColor(DAXApplication.resolveThemeColor(ctx, R.attr.m3Outline, R.color.colorGeqDisableText));
                 }
             }
-            if (view != null) {
-                ((GeqView) view.findViewById(R.id.geqView)).invalidate();
-                updateGeqLockButton(view);
-            }
         }
+        GeqView geqView = view.findViewById(R.id.geqView);
+        if (geqView != null) {
+            geqView.invalidate();
+        }
+        updateGeqLockButton(view);
     }
 
     @Override // android.support.v4.app.Fragment
@@ -172,209 +191,249 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
             throw new ClassCastException(context.toString() + " must implement IDsFragObserver");
         }
     }
-@Override // android.support.v4.app.Fragment
+
+    @Override // android.support.v4.app.Fragment
     public View onCreateView(LayoutInflater layoutInflater, ViewGroup viewGroup, Bundle bundle) {
-        int i;
-        int i2;
         View inflate = layoutInflater.inflate(R.layout.profile_panel, viewGroup, false);
-        String substring = this.mProductVersion.substring(0, 4);
-        this.mMask = new FrameLayout(getContext());
-        this.mMask.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
-        this.mMask.setBackgroundColor(getResources().getColor(R.color.colorMaskBackground, getContext().getTheme()));
-        this.mMask.setClickable(true);
+        Context ctx = getContext() != null ? getContext() : this.mContext;
+        boolean isDax3 = this.mProductVersion != null && this.mProductVersion.startsWith("DAX3");
+        if (ctx != null) {
+            this.mMask = new FrameLayout(ctx);
+            this.mMask.setLayoutParams(new FrameLayout.LayoutParams(-1, -1));
+            this.mMask.setBackgroundColor(getResources().getColor(R.color.colorMaskBackground, ctx.getTheme()));
+            this.mMask.setClickable(true);
+        }
         boolean z = getResources().getBoolean(R.bool.tabletLayout);
         int i3 = this.mNum;
         if (z) {
-            GridView gridView = (GridView) inflate.findViewById(R.id.equalizerListView);
-            if (gridView != null) {
-                LinearLayout linearLayout = (LinearLayout) inflate.findViewById(R.id.equalizerListOff);
-                ImageView imageView = (ImageView) inflate.findViewById(R.id.icon_off);
-                LinearLayout linearLayout2 = (LinearLayout) inflate.findViewById(R.id.equalizerListOffLayout);
+            GridView gridView = inflate.findViewById(R.id.equalizerListView);
+            if (gridView != null && ctx != null) {
+                LinearLayout linearLayout = inflate.findViewById(R.id.equalizerListOff);
+                ImageView imageView = inflate.findViewById(R.id.icon_off);
+                LinearLayout linearLayout2 = inflate.findViewById(R.id.equalizerListOffLayout);
                 int ieqPreset = DsClientSettings.INSTANCE.getIeqPreset(this.mFObserver);
+                if (ieqPreset < 0 || ieqPreset >= this.mIeqName.length) {
+                    ieqPreset = 3;
+                }
                 ((TextView) inflate.findViewById(R.id.ieqName)).setText(this.mIeqName[ieqPreset]);
                 if (ieqPreset != 3) {
-                    linearLayout2.setBackground(ContextCompat.getDrawable(this.mContext, R.drawable.background_with_shadow));
+                    linearLayout2.setBackground(ContextCompat.getDrawable(ctx, R.drawable.background_with_shadow));
                     imageView.setImageResource(R.drawable.ic_none_off_ieq);
                 } else {
-                    linearLayout2.setBackground(ContextCompat.getDrawable(this.mContext, R.drawable.background_with_blue_shadow));
+                    linearLayout2.setBackground(ContextCompat.getDrawable(ctx, R.drawable.background_with_blue_shadow));
                     imageView.setImageResource(R.drawable.ic_none_on_ieq);
                 }
                 linearLayout.setOnClickListener(this);
-                this.mEqualizerAdapter = new EqualizerAdapter(this.mContext, this);
+                this.mEqualizerAdapter = new EqualizerAdapter(ctx, this);
                 gridView.setAdapter((ListAdapter) this.mEqualizerAdapter);
             }
-            RelativeLayout relativeLayout = (RelativeLayout) inflate.findViewById(R.id.deView);
-            if (substring.equals("DAX3")) {
-                if (i3 == 1 || i3 == 3) {
-                    SeekBar seekBar = (SeekBar) inflate.findViewById(R.id.deButton);
-                    if (DsClientSettings.INSTANCE.getDialogEnhancerOn(this.mFObserver)) {
-                        seekBar.setProgress(DsClientSettings.INSTANCE.getDialogEnhancerAmount(this.mFObserver));
-                        i2 = 0;
-                    } else {
-                        i2 = 0;
-                        seekBar.setProgress(0);
+            RelativeLayout relativeLayout = inflate.findViewById(R.id.deView);
+            if (relativeLayout != null) {
+                if (isDax3 && (i3 == 1 || i3 == 3)) {
+                    SeekBar seekBar = inflate.findViewById(R.id.deButton);
+                    if (seekBar != null) {
+                        if (DsClientSettings.INSTANCE.getDialogEnhancerOn(this.mFObserver)) {
+                            seekBar.setProgress(DsClientSettings.INSTANCE.getDialogEnhancerAmount(this.mFObserver));
+                        } else {
+                            seekBar.setProgress(0);
+                        }
+                        seekBar.setOnSeekBarChangeListener(this);
                     }
-                    seekBar.setOnSeekBarChangeListener(this);
-                    relativeLayout.setVisibility(i2);
+                    relativeLayout.setVisibility(View.VISIBLE);
                 } else {
-                    relativeLayout.setVisibility(8);
+                    relativeLayout.setVisibility(View.GONE);
                 }
-            } else {
-                relativeLayout.setVisibility(8);
             }
-            GeqView geqView = (GeqView) inflate.findViewById(R.id.geqView);
+            GeqView geqView = inflate.findViewById(R.id.geqView);
             if (geqView != null && geqView.mSelectedBar == -1) {
                 geqView.onUpdateGeqData();
             }
-            View imageView2 = inflate.findViewById(R.id.profileResetButton);
-            if (imageView2 != null) {
-                if (DsClientSettings.INSTANCE.isProfileSpecificSettingsModified(this.mFObserver, i3)) {
-                    imageView2.setVisibility(0);
-                } else {
-                    imageView2.setVisibility(4);
-                }
-                imageView2.setOnClickListener(this);
-            }
+            // Reset and lock buttons are wired below after both tablet and phone branches.
         } else {
-            RelativeLayout relativeLayout2 = (RelativeLayout) inflate.findViewById(R.id.ieqLayout);
-            if (i3 == 2 || i3 == 3 || i3 == SpatialAudioProfile.ID) {
-                relativeLayout2.setVisibility(0);
-                int ieqPreset2 = DsClientSettings.INSTANCE.getIeqPreset(this.mFObserver);
-                ((TextView) inflate.findViewById(R.id.ieqName)).setText(this.mIeqName[ieqPreset2]);
-                GridView gridView2 = (GridView) inflate.findViewById(R.id.equalizerListView);
-                LinearLayout linearLayout3 = (LinearLayout) inflate.findViewById(R.id.equalizerListOff);
-                ViewGroup.LayoutParams layoutParams = gridView2.getLayoutParams();
-                int ieqViewWidth = (((int) DAXApplication.getIeqViewWidth(requireContext())) * 3) + (getResources().getDimensionPixelOffset(R.dimen.ieq_horizontal_spacing_normal) * 2);
-                if (layoutParams == null) {
-                    layoutParams = new ViewGroup.LayoutParams(ieqViewWidth, -2);
-                } else {
-                    layoutParams.width = ieqViewWidth;
-                }
-                gridView2.setLayoutParams(layoutParams);
-                ViewGroup.LayoutParams layoutParams2 = linearLayout3.getLayoutParams();
-                int ieqViewWidth2 = (int) DAXApplication.getIeqViewWidth(requireContext());
-                if (layoutParams2 == null) {
-                    layoutParams2 = new ViewGroup.LayoutParams(ieqViewWidth2, -2);
-                } else {
-                    layoutParams2.width = ieqViewWidth2;
-                }
-                linearLayout3.setLayoutParams(layoutParams2);
-                ImageView imageView3 = (ImageView) inflate.findViewById(R.id.icon_off);
-                LinearLayout linearLayout4 = (LinearLayout) inflate.findViewById(R.id.equalizerListOffLayout);
-                if (ieqPreset2 == 3) {
-                    linearLayout4.setBackground(ContextCompat.getDrawable(this.mContext, R.drawable.background_with_blue_shadow));
-                    imageView3.setImageResource(R.drawable.ic_none_on_ieq);
-                } else {
-                    linearLayout4.setBackground(ContextCompat.getDrawable(this.mContext, R.drawable.background_with_shadow));
-                    imageView3.setImageResource(R.drawable.ic_none_off_ieq);
-                }
-                linearLayout3.setOnClickListener(this);
-                this.mEqualizerAdapter = new EqualizerAdapter(this.mContext, this);
-                gridView2.setAdapter((ListAdapter) this.mEqualizerAdapter);
-                this.mEqualizerAdapter.setIeqSelection(ieqPreset2, false);
-            } else {
-                relativeLayout2.setVisibility(8);
-            }
-            RelativeLayout relativeLayout3 = (RelativeLayout) inflate.findViewById(R.id.deView);
-            if (substring.equals("DAX3")) {
-                if (i3 == 1 || i3 == 3) {
-                    relativeLayout3.setVisibility(0);
-                    this.mdeState = DsClientSettings.INSTANCE.getDialogEnhancerOn(this.mFObserver);
-                    SeekBar seekBar2 = (SeekBar) inflate.findViewById(R.id.deButton);
-                    if (this.mdeState) {
-                        seekBar2.setVisibility(0);
-                        seekBar2.setProgress(DsClientSettings.INSTANCE.getDialogEnhancerAmount(this.mFObserver));
-                    } else {
-                        seekBar2.setVisibility(8);
+            RelativeLayout relativeLayout2 = inflate.findViewById(R.id.ieqLayout);
+            if (relativeLayout2 != null) {
+                if ((i3 == 2 || i3 == 3 || i3 == SpatialAudioProfile.ID) && ctx != null) {
+                    relativeLayout2.setVisibility(View.VISIBLE);
+                    int ieqPreset2 = DsClientSettings.INSTANCE.getIeqPreset(this.mFObserver);
+                    if (ieqPreset2 < 0 || ieqPreset2 >= this.mIeqName.length) {
+                        ieqPreset2 = 3;
                     }
-                    seekBar2.setOnSeekBarChangeListener(this);
+                    ((TextView) inflate.findViewById(R.id.ieqName)).setText(this.mIeqName[ieqPreset2]);
+                    GridView gridView2 = inflate.findViewById(R.id.equalizerListView);
+                    LinearLayout linearLayout3 = inflate.findViewById(R.id.equalizerListOff);
+                    ImageView imageView3 = inflate.findViewById(R.id.icon_off);
+                    LinearLayout linearLayout4 = inflate.findViewById(R.id.equalizerListOffLayout);
+                    if (ieqPreset2 == 3) {
+                        linearLayout4.setBackground(ContextCompat.getDrawable(ctx, R.drawable.background_with_blue_shadow));
+                        imageView3.setImageResource(R.drawable.ic_none_on_ieq);
+                    } else {
+                        linearLayout4.setBackground(ContextCompat.getDrawable(ctx, R.drawable.background_with_shadow));
+                        imageView3.setImageResource(R.drawable.ic_none_off_ieq);
+                    }
+                    linearLayout3.setOnClickListener(this);
+                    this.mEqualizerAdapter = new EqualizerAdapter(ctx, this);
+                    gridView2.setAdapter((ListAdapter) this.mEqualizerAdapter);
+                    this.mEqualizerAdapter.setIeqSelection(ieqPreset2, false);
                 } else {
-                    relativeLayout3.setVisibility(8);
+                    relativeLayout2.setVisibility(View.GONE);
                 }
-            } else {
-                relativeLayout3.setVisibility(8);
             }
-            ((TextView) inflate.findViewById(R.id.profileDescription)).setVisibility(8);
-            GeqView geqView2 = (GeqView) inflate.findViewById(R.id.geqView);
+            RelativeLayout relativeLayout3 = inflate.findViewById(R.id.deView);
+            if (relativeLayout3 != null) {
+                if (isDax3 && (i3 == 1 || i3 == 3)) {
+                    relativeLayout3.setVisibility(View.VISIBLE);
+                    this.mdeState = DsClientSettings.INSTANCE.getDialogEnhancerOn(this.mFObserver);
+                    SeekBar seekBar2 = inflate.findViewById(R.id.deButton);
+                    if (seekBar2 != null) {
+                        if (this.mdeState) {
+                            seekBar2.setVisibility(View.VISIBLE);
+                            seekBar2.setProgress(DsClientSettings.INSTANCE.getDialogEnhancerAmount(this.mFObserver));
+                        } else {
+                            seekBar2.setVisibility(View.GONE);
+                        }
+                        seekBar2.setOnSeekBarChangeListener(this);
+                    }
+                } else {
+                    relativeLayout3.setVisibility(View.GONE);
+                }
+            }
+            TextView descView = inflate.findViewById(R.id.profileDescription);
+            if (descView != null) {
+                descView.setVisibility(i3 == 0 ? View.VISIBLE : View.GONE);
+            }
+            GeqView geqView2 = inflate.findViewById(R.id.geqView);
             if (geqView2 != null && geqView2.mSelectedBar == -1) {
                 geqView2.onUpdateGeqData();
             }
-            boolean graphicEqualizerOn = DsClientSettings.INSTANCE.getGraphicEqualizerOn(this.mFObserver, this.mFObserver.getActivePort());
-            TextView textView = (TextView) inflate.findViewById(R.id.geqText);
-            if (graphicEqualizerOn) {
-                ViewGroup viewGroup2 = (ViewGroup) this.mMask.getParent();
-                if (viewGroup2 != null) {
-                    viewGroup2.removeView(this.mMask);
-                }
-                if (textView != null) {
-                    textView.setTextColor(getResources().getColor(R.color.colorText, getContext().getTheme()));
-                }
-            } else {
-                GeqViewLayout relativeLayout4 = (GeqViewLayout) inflate.findViewById(R.id.GeqViewLayout);
-                if (((ViewGroup) this.mMask.getParent()) == null) {
-                    relativeLayout4.addView(this.mMask);
-                }
-                if (textView != null) {
-                    textView.setTextColor(getResources().getColor(R.color.colorSwitchDisableText, getContext().getTheme()));
-                }
-            }
-            View imageView4 = inflate.findViewById(R.id.profileResetButton);
-            if (imageView4 != null) {
-                if (DsClientSettings.INSTANCE.isProfileSpecificSettingsModified(this.mFObserver, i3)) {
-                    imageView4.setVisibility(0);
+            boolean graphicEqualizerOn = DsClientSettings.INSTANCE.getGraphicEqualizerOn(this.mFObserver, this.mFObserver != null ? this.mFObserver.getActivePort() : Constants.DEFAULT_SPEAKER_PORT);
+            TextView textView = inflate.findViewById(R.id.geqText);
+            if (this.mMask != null && ctx != null) {
+                if (graphicEqualizerOn) {
+                    ViewGroup viewGroup2 = (ViewGroup) this.mMask.getParent();
+                    if (viewGroup2 != null) {
+                        viewGroup2.removeView(this.mMask);
+                    }
+                    if (textView != null) {
+                        textView.setTextColor(DAXApplication.resolveThemeColor(ctx, R.attr.m3Primary, R.color.m3Primary));
+                    }
                 } else {
-                    imageView4.setVisibility(4);
+                    GeqViewLayout relativeLayout4 = inflate.findViewById(R.id.GeqViewLayout);
+                    if (relativeLayout4 != null && this.mMask.getParent() == null) {
+                        relativeLayout4.addView(this.mMask);
+                    }
+                    if (textView != null) {
+                        textView.setTextColor(DAXApplication.resolveThemeColor(ctx, R.attr.m3Outline, R.color.colorSwitchDisableText));
+                    }
                 }
-                imageView4.setOnClickListener(this);
             }
-            inflate.setTag(Integer.valueOf(i3));
+            inflate.setTag(i3);
         }
-        View geqLockButton = inflate.findViewById(R.id.geqLockButton);
-        if (geqLockButton != null) {
-            geqLockButton.setOnClickListener(this);
+        bindToolbarActionButtons(inflate);
+        updateResetButtonState(inflate, i3);
+        if (this.mFObserver != null) {
+            this.mvlState = DsClientSettings.INSTANCE.getVolumeLevelerOn(this.mFObserver);
+            this.msvState = DsClientSettings.INSTANCE.getSpeakerVirtualizerOn(this.mFObserver);
+            this.mdeState = DsClientSettings.INSTANCE.getDialogEnhancerOn(this.mFObserver);
+        }
+
+        this.mvlSwitch = inflate.findViewById(R.id.vlButton);
+        if (this.mvlSwitch != null) {
+            this.mvlSwitch.setOnCheckedChangeListener(null);
+            this.mvlSwitch.setChecked(this.mvlState);
+            this.mvlSwitch.setOnCheckedChangeListener(this);
+        }
+        this.msvSwitch = inflate.findViewById(R.id.svButton);
+        Switch r2 = this.msvSwitch;
+        if (r2 != null) {
+            r2.setOnCheckedChangeListener(null);
+            r2.setChecked(this.msvState);
+            r2.setOnCheckedChangeListener(this);
+            r2.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        }
+        this.mdeSwitch = inflate.findViewById(R.id.deButtonSwitch);
+        if (this.mdeSwitch != null) {
+            this.mdeSwitch.setOnCheckedChangeListener(null);
+            this.mdeSwitch.setChecked(this.mdeState);
+            this.mdeSwitch.setOnCheckedChangeListener(this);
         }
         updateGeqLockButton(inflate);
-
-        this.mvlSwitch = (Switch) inflate.findViewById(R.id.vlButton);
-        if (this.mvlSwitch != null) {
-            this.mvlSwitch.setOnCheckedChangeListener(this);
-            this.mvlSwitch.setChecked(this.mvlState);
-        }
-        this.msvSwitch = (Switch) inflate.findViewById(R.id.svButton);
-        Switch r2 = this.msvSwitch; // Smali: msvSwitch is android.widget.Switch.
-        if (r2 != null) {
-            r2.setOnCheckedChangeListener(this);
-            r2.setChecked(this.msvState);
-            r2.measure(View.MeasureSpec.makeMeasureSpec(0, 0), View.MeasureSpec.makeMeasureSpec(0, 0));
-        }
-        this.mdeSwitch = (Switch) inflate.findViewById(R.id.deButtonSwitch);
-        if (this.mdeSwitch != null) {
-            this.mdeSwitch.setOnCheckedChangeListener(this);
-            this.mdeSwitch.setChecked(this.mdeState);
-        }
         updateSpatialAudioAvailability(inflate);
         return inflate;
     }
 
+    private View findLockButton(View root) {
+        if (root != null) {
+            View local = root.findViewById(R.id.geqLockButton);
+            if (local != null) {
+                return local;
+            }
+        }
+        return getActivity() != null ? getActivity().findViewById(R.id.editorLockButton) : null;
+    }
+
+    private View findResetButton(View root) {
+        if (root != null) {
+            View local = root.findViewById(R.id.profileResetButton);
+            if (local != null) {
+                return local;
+            }
+        }
+        return getActivity() != null ? getActivity().findViewById(R.id.editorResetButton) : null;
+    }
+
+    private void bindToolbarActionButtons(View root) {
+        View lockButton = findLockButton(root);
+        if (lockButton != null) {
+            lockButton.setOnClickListener(this);
+        }
+        View resetButton = findResetButton(root);
+        if (resetButton != null) {
+            resetButton.setOnClickListener(this);
+        }
+    }
+
     private void updateSpatialAudioAvailability(View root) {
         if (root == null) return;
-        boolean unavailable = mNum == SpatialAudioProfile.ID
-                && !SpatialAudioProfile.isBluetoothAudioConnected(getContext());
-        root.findViewById(R.id.profileControls).setVisibility(unavailable ? View.GONE : View.VISIBLE);
-        root.findViewById(R.id.spatialAudioUnavailable).setVisibility(unavailable ? View.VISIBLE : View.GONE);
+        Context ctx = getContext() != null ? getContext() : this.mContext;
+        boolean unavailable = this.mNum == SpatialAudioProfile.ID
+                && ctx != null
+                && !SpatialAudioProfile.isBluetoothAudioConnected(ctx);
+        View controls = root.findViewById(R.id.profileControls);
+        if (controls != null) {
+            controls.setVisibility(unavailable ? View.GONE : View.VISIBLE);
+        }
+        View unavailableView = root.findViewById(R.id.spatialAudioUnavailable);
+        if (unavailableView != null) {
+            unavailableView.setVisibility(unavailable ? View.VISIBLE : View.GONE);
+        }
+        if (!getResources().getBoolean(R.bool.tabletLayout) && getActivity() != null) {
+            View toolbarActions = getActivity().findViewById(R.id.editorToolbarActions);
+            if (toolbarActions != null) {
+                if (unavailable) {
+                    toolbarActions.setVisibility(View.GONE);
+                } else if (isResumed()) {
+                    toolbarActions.setVisibility(View.VISIBLE);
+                }
+            }
+        }
     }
 
     @Override
     public void onStart() {
         super.onStart();
-        if (SpatialAudioProfile.isSupported()) {
-            mDeviceAudioManager = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+        Context ctx = getContext() != null ? getContext() : this.mContext;
+        if (SpatialAudioProfile.isSupported() && ctx != null) {
+            mDeviceAudioManager = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
             if (mDeviceAudioManager != null) {
                 mDeviceAudioManager.registerAudioDeviceCallback(mAudioDeviceCallback,
                         new Handler(Looper.getMainLooper()));
             }
         }
-        updateSpatialAudioAvailability(getView());
+        View root = getView();
+        bindToolbarActionButtons(root);
+        updateGeqLockButton(root);
+        updateResetButtonState(root, this.mNum);
+        updateSpatialAudioAvailability(root);
     }
 
     @Override
@@ -391,7 +450,7 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
             return;
         }
         GeqView geqView = (GeqView) root.findViewById(R.id.geqView);
-        View lockButton = root.findViewById(R.id.geqLockButton);
+        View lockButton = findLockButton(root);
         if (geqView == null || lockButton == null) {
             return;
         }
@@ -405,15 +464,18 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
         updateProfileLockControls(root, locked);
     }
 
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
     private void updateProfileLockControls(View root, boolean locked) {
         boolean controlsEnabled = !locked;
 
-        View resetButton = root.findViewById(R.id.profileResetButton);
+        View resetButton = findResetButton(root);
         if (resetButton != null) {
             resetButton.setEnabled(controlsEnabled);
             resetButton.setClickable(controlsEnabled);
             resetButton.setAlpha(locked ? 0.45f : 1.0f);
         }
+
+        View.OnTouchListener lockTouchBlocker = locked ? (v, event) -> true : null;
 
         int[] protectedSwitchIds = {
                 R.id.vlButton,
@@ -423,16 +485,15 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
         for (int id : protectedSwitchIds) {
             View protectedSwitch = root.findViewById(id);
             if (protectedSwitch != null) {
-                protectedSwitch.setEnabled(controlsEnabled);
-                protectedSwitch.setClickable(controlsEnabled);
-                protectedSwitch.setAlpha(locked ? 0.55f : 1.0f);
+                protectedSwitch.setEnabled(true);
+                protectedSwitch.setClickable(true);
+                protectedSwitch.setAlpha(1.0f);
+                protectedSwitch.setOnTouchListener(lockTouchBlocker);
             }
         }
 
-        // Keep Intelligent Tone visually unchanged while the profile is locked.
-        // Its header/current-preset text and Bright/Balanced/Warm/Off cards should
-        // retain their normal colors; only interaction is blocked by the adapter
-        // and the guarded callbacks below.
+        // Keep Intelligent Tone and Profile settings switches/slider visually unchanged
+        // while the profile is locked; only interaction is blocked.
         if (this.mEqualizerAdapter != null) {
             this.mEqualizerAdapter.setInteractionLocked(locked);
         }
@@ -440,12 +501,10 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
         // Dialogue Enhancer has two interactive controls: the enable switch and amount slider.
         View deSeekBar = root.findViewById(R.id.deButton);
         if (deSeekBar != null) {
-            deSeekBar.setEnabled(controlsEnabled);
-            deSeekBar.setClickable(controlsEnabled);
-            // Match the other profile settings: only the interactive control is
-            // visually disabled. Keep the Dialogue Enhancer title and summary
-            // at their normal text colors while the profile is locked.
-            deSeekBar.setAlpha(locked ? 0.55f : 1.0f);
+            deSeekBar.setEnabled(true);
+            deSeekBar.setClickable(true);
+            deSeekBar.setAlpha(1.0f);
+            deSeekBar.setOnTouchListener(lockTouchBlocker);
         }
     }
 
@@ -478,39 +537,47 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
 
     @Override // android.view.View.OnClickListener
     public void onClick(View view) {
-        if (view != null && view.getId() == R.id.geqLockButton) {
+        if (view == null) {
+            return;
+        }
+        int clickedId = view.getId();
+        if (clickedId == R.id.geqLockButton || clickedId == R.id.editorLockButton) {
             toggleGeqLock();
             return;
         }
         IDsFragObserver iDsFragObserver = this.mFObserver;
         DolbyAudioEffect dolbyAudioEffect = iDsFragObserver == null ? null : iDsFragObserver.getDolbyAudioEffect();
         if (dolbyAudioEffect != null) {
-            int id = view.getId();
-            if (R.id.profileResetButton == id) {
-                GeqView geqView = getView() == null ? null : (GeqView) getView().findViewById(R.id.geqView);
+            View root = getView();
+            if (R.id.profileResetButton == clickedId || R.id.editorResetButton == clickedId) {
+                GeqView geqView = root == null ? null : root.findViewById(R.id.geqView);
                 if (geqView != null) {
                     geqView.setInteractionProfile(this.mNum);
                     if (geqView.isInteractionLocked()) {
                         return;
                     }
                 }
-                int profile = dolbyAudioEffect.getProfile();
+                int profile = SpatialAudioProfile.isVisible(this.mNum) ? this.mNum : dolbyAudioEffect.getProfile();
                 DsClientSettings.INSTANCE.resetProfileSpecificSettings(this.mFObserver, profile);
                 this.mFObserver.resetProfile(profile);
-                return;
-            } else {
-                if (R.id.equalizerListOff == id) {
-                    if (isProfileInteractionLocked()) {
-                        return;
-                    }
-                    ImageView imageView = (ImageView) getView().findViewById(R.id.icon_off);
-                    ((LinearLayout) getView().findViewById(R.id.equalizerListOffLayout)).setBackground(ContextCompat.getDrawable(this.mContext, R.drawable.background_with_blue_shadow));
-                    imageView.setImageResource(R.drawable.ic_none_on_ieq);
-                    this.mEqualizerAdapter.setIeqSelection(3, true);
+            } else if (R.id.equalizerListOff == clickedId) {
+                if (isProfileInteractionLocked() || root == null) {
                     return;
                 }
-                return;
+                Context ctx = this.mContext != null ? this.mContext : getContext();
+                ImageView imageView = root.findViewById(R.id.icon_off);
+                LinearLayout offLayout = root.findViewById(R.id.equalizerListOffLayout);
+                if (offLayout != null && ctx != null) {
+                    offLayout.setBackground(ContextCompat.getDrawable(ctx, R.drawable.background_with_blue_shadow));
+                }
+                if (imageView != null) {
+                    imageView.setImageResource(R.drawable.ic_none_on_ieq);
+                }
+                if (this.mEqualizerAdapter != null) {
+                    this.mEqualizerAdapter.setIeqSelection(3, true);
+                }
             }
+            return;
         }
         Log.e("FragProfilePanel", "onClick(): Dolby audio effect is null!");
     }
@@ -521,110 +588,130 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
      * sliders/EQ gestures can update it without rebuilding the whole profile panel.
      */
     public void updateResetButtonState(int profile) {
-        View root = getView();
+        updateResetButtonState(getView(), profile);
+    }
+
+    private void updateResetButtonState(View root, int profile) {
         if (root == null || this.mFObserver == null) {
             return;
         }
-        View resetButton = root.findViewById(R.id.profileResetButton);
+        View resetButton = findResetButton(root);
         if (resetButton == null) {
             return;
         }
         boolean modified = DsClientSettings.INSTANCE.isProfileSpecificSettingsModified(this.mFObserver, profile);
-        resetButton.setVisibility(modified ? View.VISIBLE : View.INVISIBLE);
+        int hiddenVisibility = resetButton.getId() == R.id.editorResetButton ? View.GONE : View.INVISIBLE;
+        resetButton.setVisibility(modified ? View.VISIBLE : hiddenVisibility);
     }
 
     public void updateProfilePanel(int i) {
         this.mNum = i;
         View view = getView();
         updateSpatialAudioAvailability(view);
-        if (view != null) {
-            RelativeLayout relativeLayout = (RelativeLayout) view.findViewById(R.id.ieqLayout);
-            if (i == 2 || i == 3 || i == SpatialAudioProfile.ID) {
-                relativeLayout.setVisibility(0);
+        if (view == null || this.mFObserver == null) {
+            return;
+        }
+        Context ctx = this.mContext != null ? this.mContext : getContext();
+        RelativeLayout relativeLayout = view.findViewById(R.id.ieqLayout);
+        if (relativeLayout != null) {
+            if ((i == 2 || i == 3 || i == SpatialAudioProfile.ID) && ctx != null) {
+                relativeLayout.setVisibility(View.VISIBLE);
                 int ieqPreset = DsClientSettings.INSTANCE.getIeqPreset(this.mFObserver);
-                ((TextView) view.findViewById(R.id.ieqName)).setText(this.mIeqName[ieqPreset]);
-                ImageView imageView = (ImageView) view.findViewById(R.id.icon_off);
-                LinearLayout linearLayout = (LinearLayout) view.findViewById(R.id.equalizerListOffLayout);
-                if (ieqPreset == 3) {
-                    linearLayout.setBackground(ContextCompat.getDrawable(this.mContext, R.drawable.background_with_blue_shadow));
-                    imageView.setImageResource(R.drawable.ic_none_on_ieq);
-                } else {
-                    linearLayout.setBackground(ContextCompat.getDrawable(this.mContext, R.drawable.background_with_shadow));
-                    imageView.setImageResource(R.drawable.ic_none_off_ieq);
+                if (ieqPreset < 0 || ieqPreset >= this.mIeqName.length) {
+                    ieqPreset = 3;
+                }
+                TextView ieqNameView = view.findViewById(R.id.ieqName);
+                if (ieqNameView != null) {
+                    ieqNameView.setText(this.mIeqName[ieqPreset]);
+                }
+                ImageView imageView = view.findViewById(R.id.icon_off);
+                LinearLayout linearLayout = view.findViewById(R.id.equalizerListOffLayout);
+                if (linearLayout != null && imageView != null) {
+                    if (ieqPreset == 3) {
+                        linearLayout.setBackground(ContextCompat.getDrawable(ctx, R.drawable.background_with_blue_shadow));
+                        imageView.setImageResource(R.drawable.ic_none_on_ieq);
+                    } else {
+                        linearLayout.setBackground(ContextCompat.getDrawable(ctx, R.drawable.background_with_shadow));
+                        imageView.setImageResource(R.drawable.ic_none_off_ieq);
+                    }
                 }
                 EqualizerAdapter equalizerAdapter = this.mEqualizerAdapter;
                 if (equalizerAdapter != null) {
                     equalizerAdapter.setIeqSelection(ieqPreset, false);
                 }
             } else {
-                relativeLayout.setVisibility(8);
+                relativeLayout.setVisibility(View.GONE);
             }
-            RelativeLayout relativeLayout2 = (RelativeLayout) view.findViewById(R.id.deView);
-            if (this.mProductVersion.substring(0, 4).equals("DAX3")) {
-                if (i == 0 || i == 2 || i == SpatialAudioProfile.ID) {
-                    relativeLayout2.setVisibility(8);
-                } else {
-                    relativeLayout2.setVisibility(0);
-                    this.mdeState = DsClientSettings.INSTANCE.getDialogEnhancerOn(this.mFObserver);
-                    Switch deSwitch = (Switch) view.findViewById(R.id.deButtonSwitch);
-                    if (deSwitch != null) {
-                        deSwitch.setOnCheckedChangeListener(null);
-                        deSwitch.setChecked(this.mdeState);
-                        deSwitch.setOnCheckedChangeListener(this);
-                    }
-                    SeekBar seekBar = (SeekBar) view.findViewById(R.id.deButton);
-                    if (seekBar != null) {
-                        if (this.mdeState) {
-                            seekBar.setVisibility(0);
-                            seekBar.setProgress(DsClientSettings.INSTANCE.getDialogEnhancerAmount(this.mFObserver));
-                        } else {
-                            seekBar.setVisibility(8);
-                        }
-                    }
-                }
-            }
-            TextView textView = (TextView) view.findViewById(R.id.profileDescription);
-            if (textView != null) {
-                if (i == 0) {
-                    textView.setVisibility(0);
-                } else {
-                    textView.setVisibility(8);
-                }
-            }
-            GeqView geqView = (GeqView) view.findViewById(R.id.geqView);
-            if (geqView != null && geqView.mSelectedBar == -1) {
-                geqView.onUpdateGeqData();
-            }
-            updateGeqLockButton(view);
-            updateResetButtonState(i);
-            if (this.mFObserver != null) {
-                this.mvlState = DsClientSettings.INSTANCE.getVolumeLevelerOn(this.mFObserver);
-                if (this.mvlSwitch != null) {
-                    this.mvlSwitch.setChecked(this.mvlState);
-                    this.mvlSwitch.invalidate();
-                }
-                this.msvState = DsClientSettings.INSTANCE.getSpeakerVirtualizerOn(this.mFObserver);
-                if (this.msvSwitch != null) {
-                    this.msvSwitch.setChecked(this.msvState);
-                    this.msvSwitch.invalidate();
-                }
-                if (this.mdeSwitch != null) {
-                    this.mdeSwitch.setChecked(this.mdeState);
-                    this.mdeSwitch.invalidate();
-                }
-            }
-            setGeqViewEnabled();
         }
+        RelativeLayout relativeLayout2 = view.findViewById(R.id.deView);
+        boolean isDax3 = this.mProductVersion != null && this.mProductVersion.startsWith("DAX3");
+        if (relativeLayout2 != null && isDax3) {
+            if (i == 0 || i == 2 || i == SpatialAudioProfile.ID) {
+                relativeLayout2.setVisibility(View.GONE);
+            } else {
+                relativeLayout2.setVisibility(View.VISIBLE);
+                this.mdeState = DsClientSettings.INSTANCE.getDialogEnhancerOn(this.mFObserver);
+                Switch deSwitch = view.findViewById(R.id.deButtonSwitch);
+                if (deSwitch != null) {
+                    deSwitch.setOnCheckedChangeListener(null);
+                    deSwitch.setChecked(this.mdeState);
+                    deSwitch.setOnCheckedChangeListener(this);
+                }
+                SeekBar seekBar = view.findViewById(R.id.deButton);
+                if (seekBar != null) {
+                    if (this.mdeState) {
+                        seekBar.setVisibility(View.VISIBLE);
+                        seekBar.setProgress(DsClientSettings.INSTANCE.getDialogEnhancerAmount(this.mFObserver));
+                    } else {
+                        seekBar.setVisibility(View.GONE);
+                    }
+                }
+            }
+        }
+        TextView textView = view.findViewById(R.id.profileDescription);
+        if (textView != null) {
+            textView.setVisibility(i == 0 ? View.VISIBLE : View.GONE);
+        }
+        GeqView geqView = view.findViewById(R.id.geqView);
+        if (geqView != null && geqView.mSelectedBar == -1) {
+            geqView.onUpdateGeqData();
+        }
+        updateGeqLockButton(view);
+        updateResetButtonState(i);
+        this.mvlState = DsClientSettings.INSTANCE.getVolumeLevelerOn(this.mFObserver);
+        if (this.mvlSwitch != null) {
+            this.mvlSwitch.setOnCheckedChangeListener(null);
+            this.mvlSwitch.setChecked(this.mvlState);
+            this.mvlSwitch.setOnCheckedChangeListener(this);
+            this.mvlSwitch.invalidate();
+        }
+        this.msvState = DsClientSettings.INSTANCE.getSpeakerVirtualizerOn(this.mFObserver);
+        if (this.msvSwitch != null) {
+            this.msvSwitch.setOnCheckedChangeListener(null);
+            this.msvSwitch.setChecked(this.msvState);
+            this.msvSwitch.setOnCheckedChangeListener(this);
+            this.msvSwitch.invalidate();
+        }
+        if (this.mdeSwitch != null) {
+            this.mdeSwitch.setOnCheckedChangeListener(null);
+            this.mdeSwitch.setChecked(this.mdeState);
+            this.mdeSwitch.setOnCheckedChangeListener(this);
+            this.mdeSwitch.invalidate();
+        }
+        setGeqViewEnabled();
     }
 
     @Override // android.widget.CompoundButton.OnCheckedChangeListener
     public void onCheckedChanged(CompoundButton compoundButton, boolean z) {
-        if (compoundButton == null) {
+        if (compoundButton == null || this.mFObserver == null) {
             return;
         }
         int id = compoundButton.getId();
         if ((id == R.id.deButtonSwitch || id == R.id.vlButton || id == R.id.svButton)
                 && isProfileInteractionLocked()) {
+            compoundButton.setOnCheckedChangeListener(null);
+            compoundButton.setChecked(!z);
+            compoundButton.setOnCheckedChangeListener(this);
             return;
         }
         DsClientSettings dsClientSettings = DsClientSettings.INSTANCE;
@@ -638,7 +725,7 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
                 this.mdeState = z;
                 View currentView = getView();
                 if (currentView != null) {
-                    SeekBar seekBar = (SeekBar) currentView.findViewById(R.id.deButton);
+                    SeekBar seekBar = currentView.findViewById(R.id.deButton);
                     if (seekBar != null) {
                         if (z) {
                             seekBar.setVisibility(View.VISIBLE);
@@ -660,7 +747,7 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
                     changed = true;
                 }
             }
-            if (changed && this.mFObserver != null) {
+            if (changed) {
                 this.mFObserver.profileModificationChanged(this.mNum);
             }
         } catch (Exception e) {
@@ -670,12 +757,17 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
 
     @Override // android.support.v4.app.Fragment
     public void onDestroyView() {
-        ViewGroup viewGroup;
-        super.onDestroyView();
-        if (getView() == null || (viewGroup = (ViewGroup) getView().getParent()) == null) {
-            return;
+        if (!getResources().getBoolean(R.bool.tabletLayout) && getActivity() != null) {
+            View editorLockButton = getActivity().findViewById(R.id.editorLockButton);
+            if (editorLockButton != null) {
+                editorLockButton.setOnClickListener(null);
+            }
+            View editorResetButton = getActivity().findViewById(R.id.editorResetButton);
+            if (editorResetButton != null) {
+                editorResetButton.setOnClickListener(null);
+            }
         }
-        viewGroup.removeView(getView());
+        super.onDestroyView();
     }
 
     @Override // android.support.v4.app.Fragment
@@ -685,32 +777,52 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
 
     @Override // android.widget.SeekBar.OnSeekBarChangeListener
     public void onProgressChanged(SeekBar seekBar, int i, boolean z) {
-        if (z && isProfileInteractionLocked()) {
+        if (!z || this.mFObserver == null) {
             return;
         }
-        if (z) {
-            boolean dialogEnhancerOn = DsClientSettings.INSTANCE.getDialogEnhancerOn(this.mFObserver);
-            if (i == 0 && dialogEnhancerOn) {
-                DsClientSettings.INSTANCE.setDialogEnhancerOn(this.mFObserver, false);
-                SharedPreferences sharedPreferences = this.mContext.getSharedPreferences("dax_dea_default", 0);
-                String str = null;
-                int i2 = this.mNum;
-                if (i2 == 1) {
-                    str = "DialogEnhancerAmountForMovie";
-                } else if (i2 == 3) {
-                    str = "DialogEnhancerAmountForCustom";
-                }
-                if (str != null) {
-                    DsClientSettings.INSTANCE.setDialogEnhancerAmount(this.mFObserver, sharedPreferences.getInt(str, 0));
-                    this.mFObserver.profileModificationChanged(this.mNum);
-                    return;
-                }
-                this.mFObserver.profileModificationChanged(this.mNum);
-                return;
-            }
-            DsClientSettings.INSTANCE.setDialogEnhancerOn(this.mFObserver, true);
-            DsClientSettings.INSTANCE.setDialogEnhancerAmount(this.mFObserver, i);
-            this.mFObserver.profileModificationChanged(this.mNum);
+        if (isProfileInteractionLocked()) {
+            int currentAmount = DsClientSettings.INSTANCE.getDialogEnhancerOn(this.mFObserver)
+                    ? DsClientSettings.INSTANCE.getDialogEnhancerAmount(this.mFObserver)
+                    : 0;
+            seekBar.setProgress(currentAmount);
+            return;
         }
+        boolean dialogEnhancerOn = DsClientSettings.INSTANCE.getDialogEnhancerOn(this.mFObserver);
+        if (i == 0) {
+            if (dialogEnhancerOn) {
+                DsClientSettings.INSTANCE.setDialogEnhancerOn(this.mFObserver, false);
+                Context ctx = this.mContext != null ? this.mContext : getContext();
+                if (ctx != null) {
+                    SharedPreferences sharedPreferences = ctx.getSharedPreferences("dax_dea_default", 0);
+                    String str = null;
+                    int i2 = this.mNum;
+                    if (i2 == 1) {
+                        str = "DialogEnhancerAmountForMovie";
+                    } else if (i2 == 3) {
+                        str = "DialogEnhancerAmountForCustom";
+                    }
+                    if (str != null) {
+                        DsClientSettings.INSTANCE.setDialogEnhancerAmount(this.mFObserver, sharedPreferences.getInt(str, 0));
+                    }
+                }
+            }
+            this.mdeState = false;
+            if (this.mdeSwitch != null && this.mdeSwitch.isChecked()) {
+                this.mdeSwitch.setOnCheckedChangeListener(null);
+                this.mdeSwitch.setChecked(false);
+                this.mdeSwitch.setOnCheckedChangeListener(this);
+            }
+            this.mFObserver.profileModificationChanged(this.mNum);
+            return;
+        }
+        DsClientSettings.INSTANCE.setDialogEnhancerOn(this.mFObserver, true);
+        DsClientSettings.INSTANCE.setDialogEnhancerAmount(this.mFObserver, i);
+        this.mdeState = true;
+        if (this.mdeSwitch != null && !this.mdeSwitch.isChecked()) {
+            this.mdeSwitch.setOnCheckedChangeListener(null);
+            this.mdeSwitch.setChecked(true);
+            this.mdeSwitch.setOnCheckedChangeListener(this);
+        }
+        this.mFObserver.profileModificationChanged(this.mNum);
     }
 }

@@ -1,13 +1,123 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout android:layout_width="fill_parent" android:layout_height="fill_parent"
-  xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
-    <android.support.design.widget.AppBarLayout android:theme="@style/AppTheme.AppBarOverlay" android:id="@id/appBarLayout" android:background="@color/colorTitleBar" android:layout_width="fill_parent" android:layout_height="wrap_content" app:elevation="0.0dip">
-        <FrameLayout android:layout_width="fill_parent" android:layout_height="?actionBarSize">
-            <android.support.v7.widget.Toolbar android:id="@id/toolbar" android:background="@color/colorTitleBar" android:layout_width="fill_parent" android:layout_height="match_parent" android:backgroundTint="@color/colorMainBackground" app:contentInsetEnd="0.0dip" app:contentInsetLeft="0.0dip" app:contentInsetRight="0.0dip" app:contentInsetStart="0.0dip" />
-            <RelativeLayout android:id="@id/dolbyToolbar" android:layout_width="fill_parent" android:layout_height="match_parent">
-                <ImageView android:id="@id/dsLogoText" android:layout_width="150.0dip" android:layout_height="22.0dip" android:layout_centerInParent="true" android:adjustViewBounds="true" android:scaleType="fitCenter" android:src="@drawable/ic_dolby_atmos_logo" android:tint="@color/colorText" android:contentDescription="@string/app_name" />
-                <fragment android:name="com.dolby.daxappui.FragPower" android:layout_gravity="end" android:id="@id/fragPower" android:background="@android:color/transparent" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_centerVertical="true" android:layout_marginEnd="10.0dip" android:layout_alignParentEnd="true" />
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <android.support.design.widget.AppBarLayout
+        android:id="@id/appBarLayout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/m3Surface"
+        android:theme="@style/AppTheme.AppBarOverlay"
+        app:elevation="0dp">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize">
+
+            <android.support.v7.widget.Toolbar
+                android:id="@id/toolbar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="?attr/m3Surface"
+                app:contentInsetEnd="0dp"
+                app:contentInsetLeft="0dp"
+                app:contentInsetRight="0dp"
+                app:contentInsetStart="0dp" />
+
+            <RelativeLayout
+                android:id="@id/dolbyToolbar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <ImageView
+                    android:id="@id/dsLogoText"
+                    android:layout_width="150dp"
+                    android:layout_height="22dp"
+                    android:layout_centerInParent="true"
+                    android:adjustViewBounds="true"
+                    android:contentDescription="@string/app_name"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_dolby_atmos_logo"
+                    android:tint="?attr/m3OnSurface" />
+
+                <ImageButton
+                    android:id="@+id/toolbarPowerButton"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_centerVertical="true"
+                    android:layout_marginEnd="8dp"
+                    android:layout_toStartOf="@id/settingsButton"
+                    android:background="@drawable/m3_toolbar_power_bg"
+                    android:contentDescription="@string/dolby_power_toggle"
+                    android:padding="9dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_power_m3"
+                    android:tint="?attr/m3OnPrimary"
+                    android:visibility="gone" />
+
+                <ImageButton
+                    android:id="@+id/settingsButton"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_marginEnd="12dp"
+                    android:background="@drawable/m3_toolbar_icon_bg"
+                    android:contentDescription="@string/settings_title"
+                    android:padding="8dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_settings_m3"
+                    android:tint="?attr/m3OnSurface" />
             </RelativeLayout>
+
+            <LinearLayout
+                android:id="@+id/editorToolbarActions"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end|center_vertical"
+                android:layout_marginEnd="16dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <ImageButton
+                    android:id="@+id/editorLockButton"
+                    style="?android:attr/borderlessButtonStyle"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/profile_lock_chip"
+                    android:backgroundTint="@null"
+                    android:contentDescription="@string/lock_equalizer"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:padding="7dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_eq_unlock" />
+
+                <Button
+                    android:id="@+id/editorResetButton"
+                    style="?android:attr/borderlessButtonStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/profile_reset_chip"
+                    android:backgroundTint="@null"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:minWidth="56dp"
+                    android:minHeight="0dp"
+                    android:paddingStart="12dp"
+                    android:paddingTop="0dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="0dp"
+                    android:text="@string/reset"
+                    android:textAllCaps="false"
+                    android:textColor="?attr/m3OnSurface"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+            </LinearLayout>
         </FrameLayout>
     </android.support.design.widget.AppBarLayout>
 </RelativeLayout>

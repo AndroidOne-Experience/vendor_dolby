@@ -262,14 +262,16 @@ public class ProfileTabLayout extends RecyclerView {
         void updateSelection() {
             if (position < 0) return;
             boolean selected = dolbyEnabled && position == selectedPosition;
-            int color = ContextCompat.getColor(getContext(), selected
-                    ? R.color.colorSelectedTabText : R.color.colorProfileTextOff);
+            int color = selected
+                    ? DAXApplication.resolveThemeColor(getContext(), R.attr.m3OnPrimaryContainer, R.color.colorSelectedTabText)
+                    : DAXApplication.resolveThemeColor(getContext(), R.attr.m3OnSurfaceVariant, R.color.colorProfileTextOff);
             itemView.setSelected(selected);
             itemView.setEnabled(dolbyEnabled);
             itemView.setClickable(dolbyEnabled);
             label.setTextColor(color);
             cachedIcons[position].setTint(color);
-            pill.setColor(selected ? ContextCompat.getColor(getContext(), R.color.colorProfileSelectedPill)
+            pill.setColor(selected
+                    ? DAXApplication.resolveThemeColor(getContext(), R.attr.m3PrimaryContainer, R.color.colorProfileSelectedPill)
                     : android.graphics.Color.TRANSPARENT);
         }
     }
