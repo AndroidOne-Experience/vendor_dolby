@@ -397,7 +397,7 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
         Context ctx = getContext() != null ? getContext() : this.mContext;
         boolean unavailable = this.mNum == SpatialAudioProfile.ID
                 && ctx != null
-                && !SpatialAudioProfile.isBluetoothAudioConnected(ctx);
+                && !SpatialAudioProfile.isBluetoothMediaRouteActive(ctx);
         View controls = root.findViewById(R.id.profileControls);
         if (controls != null) {
             controls.setVisibility(unavailable ? View.GONE : View.VISIBLE);

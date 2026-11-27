@@ -35,15 +35,17 @@ public class FragProfilePresets extends Fragment implements AdapterView.OnItemCl
     private int mSelectedProfile = 0;
     private boolean mDolbyEnabled = true;
     private AudioManager mDeviceAudioManager;
+    private final Handler mMainHandler = new Handler(Looper.getMainLooper());
+    private final Runnable mRouteRefreshTask = this::refreshCardsUI;
     private final AudioDeviceCallback mAudioDeviceCallback = new AudioDeviceCallback() {
         @Override
         public void onAudioDevicesAdded(AudioDeviceInfo[] addedDevices) {
-            refreshCardsUI();
+            refreshSpatialAudioState();
         }
 
         @Override
         public void onAudioDevicesRemoved(AudioDeviceInfo[] removedDevices) {
-            refreshCardsUI();
+            refreshSpatialAudioState();
         }
     };
 
@@ -133,6 +135,7 @@ public class FragProfilePresets extends Fragment implements AdapterView.OnItemCl
             this.mDeviceAudioManager.unregisterAudioDeviceCallback(this.mAudioDeviceCallback);
             this.mDeviceAudioManager = null;
         }
+        this.mMainHandler.removeCallbacks(this.mRouteRefreshTask);
         super.onStop();
     }
 
@@ -184,6 +187,9 @@ public class FragProfilePresets extends Fragment implements AdapterView.OnItemCl
                 if (!this.mDolbyEnabled || this.mFObserver == null) {
                     return;
                 }
+                if (profile == SpatialAudioProfile.ID && !isSpatialAudioAvailable(getContext())) {
+                    return;
+                }
                 this.mFObserver.chooseProfile(profile);
                 this.mFObserver.profileSettingsChanged(profile);
             });
@@ -191,6 +197,9 @@ public class FragProfilePresets extends Fragment implements AdapterView.OnItemCl
             if (editButton != null) {
                 editButton.setOnClickListener(v -> {
                     if (!this.mDolbyEnabled || this.mFObserver == null) {
+                        return;
+                    }
+                    if (profile == SpatialAudioProfile.ID && !isSpatialAudioAvailable(getContext())) {
                         return;
                     }
                     this.mFObserver.chooseProfile(profile);
@@ -222,10 +231,25 @@ public class FragProfilePresets extends Fragment implements AdapterView.OnItemCl
         }
     }
 
+    private boolean isSpatialAudioAvailable(Context ctx) {
+        return SpatialAudioProfile.isBluetoothMediaRouteActive(ctx);
+    }
+
+    public void refreshSpatialAudioState() {
+        if (this.mTabletLayout) {
+            if (this.mTabletProfilesAdapter != null) {
+                this.mTabletProfilesAdapter.notifyDataSetChanged();
+            }
+            return;
+        }
+        refreshCardsUI();
+        this.mMainHandler.removeCallbacks(this.mRouteRefreshTask);
+        this.mMainHandler.postDelayed(this.mRouteRefreshTask, 200);
+    }
+
     private int getSubtitleRes(int profile) {
         if (profile == SpatialAudioProfile.ID) {
-            Context ctx = getContext();
-            if (ctx != null && !SpatialAudioProfile.isBluetoothAudioConnected(ctx)) {
+            if (!isSpatialAudioAvailable(getContext())) {
                 return R.string.spatial_audio_bluetooth_required;
             }
             return R.string.profile_spatial_subtitle;
@@ -248,19 +272,25 @@ public class FragProfilePresets extends Fragment implements AdapterView.OnItemCl
         if (ctx == null || this.mTabletLayout) {
             return;
         }
+        boolean spatialAvailable = isSpatialAudioAvailable(ctx);
         for (int i = 0; i < this.mCardViews.size(); i++) {
             View card = this.mCardViews.get(i);
             int profile = this.mCardProfiles.get(i);
-            boolean selected = this.mDolbyEnabled && (profile == this.mSelectedProfile);
+            boolean isSpatial = profile == SpatialAudioProfile.ID;
+            boolean available = !isSpatial || spatialAvailable;
+            boolean interactive = this.mDolbyEnabled && available;
+            boolean selected = interactive && (profile == this.mSelectedProfile);
 
             card.setSelected(selected);
-            card.setEnabled(this.mDolbyEnabled);
-            card.setClickable(this.mDolbyEnabled);
+            card.setEnabled(interactive);
+            card.setClickable(interactive);
             card.setAlpha(this.mDolbyEnabled ? 1.0f : 0.48f);
+            float contentAlpha = (this.mDolbyEnabled && !available) ? 0.45f : 1.0f;
 
             View iconBadge = card.findViewById(R.id.profileIconBadge);
             if (iconBadge != null) {
                 iconBadge.setSelected(selected);
+                iconBadge.setAlpha(contentAlpha);
             }
             ImageView iconView = card.findViewById(R.id.profileIcon);
             if (iconView != null) {
@@ -271,25 +301,30 @@ public class FragProfilePresets extends Fragment implements AdapterView.OnItemCl
             }
             TextView titleView = card.findViewById(R.id.profileTitle);
             if (titleView != null) {
+                titleView.setAlpha(contentAlpha);
                 titleView.setTextColor(selected
                         ? DAXApplication.resolveThemeColor(ctx, R.attr.m3OnPrimaryContainer, R.color.m3OnPrimaryContainer)
                         : DAXApplication.resolveThemeColor(ctx, R.attr.m3OnSurface, R.color.m3OnSurface));
             }
             TextView subtitleView = card.findViewById(R.id.profileSubtitle);
             if (subtitleView != null) {
-                if (profile == SpatialAudioProfile.ID) {
+                subtitleView.setAlpha(contentAlpha);
+                if (isSpatial) {
                     subtitleView.setText(getSubtitleRes(profile));
                 }
                 subtitleView.setTextColor(selected
                         ? DAXApplication.resolveThemeColor(ctx, R.attr.m3OnPrimaryContainer, R.color.m3OnPrimaryContainer)
                         : DAXApplication.resolveThemeColor(ctx, R.attr.m3OnSurfaceVariant, R.color.m3OnSurfaceVariant));
-                subtitleView.setAlpha(selected ? 0.85f : 1.0f);
+                if (selected) {
+                    subtitleView.setAlpha(0.85f);
+                }
             }
             ImageButton editButton = card.findViewById(R.id.profileEditButton);
             if (editButton != null) {
                 editButton.setSelected(selected);
-                editButton.setEnabled(this.mDolbyEnabled);
-                editButton.setClickable(this.mDolbyEnabled);
+                editButton.setEnabled(interactive);
+                editButton.setClickable(interactive);
+                editButton.setAlpha(contentAlpha);
                 int editColor = selected
                         ? DAXApplication.resolveThemeColor(ctx, R.attr.m3Primary, R.color.m3Primary)
                         : DAXApplication.resolveThemeColor(ctx, R.attr.m3OnSurfaceVariant, R.color.m3OnSurfaceVariant);
