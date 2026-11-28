@@ -86,6 +86,23 @@ public class DAXApplication extends Application {
         return 0;
     }
 
+    public static boolean isDarkSurface(Context context) {
+        int surface = resolveThemeColor(context, R.attr.m3Surface, R.color.m3Surface);
+        double luma = (0.299 * android.graphics.Color.red(surface))
+                + (0.587 * android.graphics.Color.green(surface))
+                + (0.114 * android.graphics.Color.blue(surface));
+        return luma < 128.0;
+    }
+
+    public static int resolveSelectedContainerColor(Context context, int darkMonochromeColor, int lightMonochromeColor) {
+        int savedThemeColor = context.getSharedPreferences(APPEARANCE_PREFERENCES, MODE_PRIVATE)
+                .getInt(APPEARANCE_THEME_COLOR, THEME_COLOR_MONOCHROME);
+        if (savedThemeColor == THEME_COLOR_MONOCHROME) {
+            return isDarkSurface(context) ? darkMonochromeColor : lightMonochromeColor;
+        }
+        return resolveThemeColor(context, R.attr.m3PrimaryContainer, R.color.m3PrimaryContainer);
+    }
+
     public static void applyAppearanceMode(Context context, int mode) {
         if (mode == APPEARANCE_LIGHT) {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);

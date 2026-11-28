@@ -12,7 +12,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.support.v4.app.Fragment;
-import android.support.v4.content.ContextCompat;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -95,13 +94,8 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
         ImageView imageView = root.findViewById(R.id.icon_off);
         LinearLayout linearLayout = root.findViewById(R.id.equalizerListOffLayout);
         if (linearLayout != null && imageView != null) {
-            if (i == 3) {
-                linearLayout.setBackground(ContextCompat.getDrawable(ctx, R.drawable.background_with_blue_shadow));
-                imageView.setImageResource(R.drawable.ic_none_on_ieq);
-            } else {
-                linearLayout.setBackground(ContextCompat.getDrawable(ctx, R.drawable.background_with_shadow));
-                imageView.setImageResource(R.drawable.ic_none_off_ieq);
-            }
+            applyIeqTileBackground(ctx, linearLayout, i == 3);
+            imageView.setImageResource(i == 3 ? R.drawable.ic_none_on_ieq : R.drawable.ic_none_off_ieq);
         }
         if (z && this.mFObserver != null) {
             DsClientSettings.INSTANCE.setIeqPreset(this.mFObserver, i);
@@ -219,10 +213,10 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
                 }
                 ((TextView) inflate.findViewById(R.id.ieqName)).setText(this.mIeqName[ieqPreset]);
                 if (ieqPreset != 3) {
-                    linearLayout2.setBackground(ContextCompat.getDrawable(ctx, R.drawable.background_with_shadow));
+                    applyIeqTileBackground(ctx, linearLayout2, false);
                     imageView.setImageResource(R.drawable.ic_none_off_ieq);
                 } else {
-                    linearLayout2.setBackground(ContextCompat.getDrawable(ctx, R.drawable.background_with_blue_shadow));
+                    applyIeqTileBackground(ctx, linearLayout2, true);
                     imageView.setImageResource(R.drawable.ic_none_on_ieq);
                 }
                 linearLayout.setOnClickListener(this);
@@ -266,10 +260,10 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
                     ImageView imageView3 = inflate.findViewById(R.id.icon_off);
                     LinearLayout linearLayout4 = inflate.findViewById(R.id.equalizerListOffLayout);
                     if (ieqPreset2 == 3) {
-                        linearLayout4.setBackground(ContextCompat.getDrawable(ctx, R.drawable.background_with_blue_shadow));
+                        applyIeqTileBackground(ctx, linearLayout4, true);
                         imageView3.setImageResource(R.drawable.ic_none_on_ieq);
                     } else {
-                        linearLayout4.setBackground(ContextCompat.getDrawable(ctx, R.drawable.background_with_shadow));
+                        applyIeqTileBackground(ctx, linearLayout4, false);
                         imageView3.setImageResource(R.drawable.ic_none_off_ieq);
                     }
                     linearLayout3.setOnClickListener(this);
@@ -643,7 +637,7 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
                 ImageView imageView = root.findViewById(R.id.icon_off);
                 LinearLayout offLayout = root.findViewById(R.id.equalizerListOffLayout);
                 if (offLayout != null && ctx != null) {
-                    offLayout.setBackground(ContextCompat.getDrawable(ctx, R.drawable.background_with_blue_shadow));
+                    applyIeqTileBackground(ctx, offLayout, true);
                 }
                 if (imageView != null) {
                     imageView.setImageResource(R.drawable.ic_none_on_ieq);
@@ -679,6 +673,21 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
         resetButton.setVisibility(modified ? View.VISIBLE : hiddenVisibility);
     }
 
+    static void applyIeqTileBackground(Context ctx, View tileView, boolean selected) {
+        if (ctx == null || tileView == null) {
+            return;
+        }
+        float density = ctx.getResources().getDisplayMetrics().density;
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        bg.setCornerRadius(16.0f * density);
+        int fillColor = selected
+                ? DAXApplication.resolveSelectedContainerColor(ctx, 0xFF343434, 0xFFCECECE)
+                : DAXApplication.resolveThemeColor(ctx, R.attr.m3SurfaceContainerHigh, R.color.m3SurfaceContainerHigh);
+        bg.setColor(fillColor);
+        tileView.setBackground(bg);
+    }
+
     public void updateProfilePanel(int i) {
         this.mNum = i;
         View view = getView();
@@ -703,10 +712,10 @@ public class FragProfilePanel extends Fragment implements View.OnClickListener, 
                 LinearLayout linearLayout = view.findViewById(R.id.equalizerListOffLayout);
                 if (linearLayout != null && imageView != null) {
                     if (ieqPreset == 3) {
-                        linearLayout.setBackground(ContextCompat.getDrawable(ctx, R.drawable.background_with_blue_shadow));
+                        applyIeqTileBackground(ctx, linearLayout, true);
                         imageView.setImageResource(R.drawable.ic_none_on_ieq);
                     } else {
-                        linearLayout.setBackground(ContextCompat.getDrawable(ctx, R.drawable.background_with_shadow));
+                        applyIeqTileBackground(ctx, linearLayout, false);
                         imageView.setImageResource(R.drawable.ic_none_off_ieq);
                     }
                 }

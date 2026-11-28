@@ -20,7 +20,7 @@
             android:id="@+id/settingsExploreRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
+            android:layout_marginBottom="12dp"
             android:background="@drawable/m3_settings_card_bg"
             android:clickable="true"
             android:focusable="true"
@@ -76,8 +76,8 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
-            android:background="@drawable/m3_section_card_bg"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/m3_settings_section_bg"
             android:orientation="vertical"
             android:padding="18dp">
 
@@ -107,7 +107,7 @@
                 <TextView
                     android:id="@+id/themeModeSystem"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="40dp"
                     android:layout_marginEnd="8dp"
                     android:layout_weight="1"
                     android:background="@drawable/m3_settings_chip_bg"
@@ -122,7 +122,7 @@
                 <TextView
                     android:id="@+id/themeModeLight"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="40dp"
                     android:layout_marginEnd="8dp"
                     android:layout_weight="1"
                     android:background="@drawable/m3_settings_chip_bg"
@@ -137,7 +137,7 @@
                 <TextView
                     android:id="@+id/themeModeDark"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="40dp"
                     android:layout_weight="1"
                     android:background="@drawable/m3_settings_chip_bg"
                     android:clickable="true"
@@ -153,10 +153,17 @@
                     android:textSize="14sp" />
             </LinearLayout>
 
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="14dp"
+                android:alpha="0.45"
+                android:background="?attr/m3OutlineVariant" />
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
                 android:layout_marginBottom="10dp"
                 android:text="@string/settings_app_theme_color"
                 android:textColor="?attr/m3OnSurfaceVariant"
@@ -172,7 +179,7 @@
                 <TextView
                     android:id="@+id/themeColorPurple"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="40dp"
                     android:layout_marginEnd="8dp"
                     android:layout_weight="1"
                     android:background="@drawable/m3_settings_chip_bg"
@@ -191,7 +198,7 @@
                 <TextView
                     android:id="@+id/themeColorOcean"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="40dp"
                     android:layout_marginEnd="8dp"
                     android:layout_weight="1"
                     android:background="@drawable/m3_settings_chip_bg"
@@ -210,7 +217,7 @@
                 <TextView
                     android:id="@+id/themeColorEmerald"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="40dp"
                     android:layout_weight="1"
                     android:background="@drawable/m3_settings_chip_bg"
                     android:clickable="true"
@@ -235,7 +242,7 @@
                 <TextView
                     android:id="@+id/themeColorAmber"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="40dp"
                     android:layout_marginEnd="8dp"
                     android:layout_weight="1"
                     android:background="@drawable/m3_settings_chip_bg"
@@ -254,7 +261,7 @@
                 <TextView
                     android:id="@+id/themeColorCrimson"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="40dp"
                     android:layout_marginEnd="8dp"
                     android:layout_weight="1"
                     android:background="@drawable/m3_settings_chip_bg"
@@ -273,7 +280,7 @@
                 <TextView
                     android:id="@+id/themeColorMonochrome"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="40dp"
                     android:layout_weight="1"
                     android:background="@drawable/m3_settings_chip_bg"
                     android:clickable="true"
@@ -289,10 +296,17 @@
                     android:textSize="14sp" />
             </LinearLayout>
 
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="14dp"
+                android:alpha="0.45"
+                android:background="?attr/m3OutlineVariant" />
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
                 android:layout_marginBottom="10dp"
                 android:text="@string/settings_eq_style"
                 android:textColor="?attr/m3OnSurfaceVariant"
@@ -307,7 +321,7 @@
                 <TextView
                     android:id="@+id/eqStyleSplineCurve"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="40dp"
                     android:layout_marginEnd="8dp"
                     android:layout_weight="1"
                     android:background="@drawable/m3_settings_chip_bg"
@@ -326,7 +340,7 @@
                 <TextView
                     android:id="@+id/eqStylePillSliders"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="40dp"
                     android:layout_marginEnd="8dp"
                     android:layout_weight="1"
                     android:background="@drawable/m3_settings_chip_bg"
@@ -345,7 +359,7 @@
                 <TextView
                     android:id="@+id/eqStyleCapsuleBars"
                     android:layout_width="0dp"
-                    android:layout_height="44dp"
+                    android:layout_height="40dp"
                     android:layout_weight="1"
                     android:background="@drawable/m3_settings_chip_bg"
                     android:clickable="true"
@@ -367,7 +381,7 @@
             android:id="@+id/settingsHideLauncherCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
+            android:layout_marginBottom="12dp"
             android:background="@drawable/m3_settings_card_bg"
             android:clickable="true"
             android:focusable="true"
