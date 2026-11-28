@@ -3,6 +3,10 @@ package com.dolby.daxappui;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.support.v4.app.Fragment;
 import android.view.LayoutInflater;
@@ -175,9 +179,32 @@ public class FragSettings extends Fragment {
             return;
         }
         chip.setSelected(selected);
-        chip.setTextColor(selected
-                ? DAXApplication.resolveThemeColor(ctx, R.attr.m3OnPrimaryContainer, R.color.m3OnPrimaryContainer)
-                : DAXApplication.resolveThemeColor(ctx, R.attr.m3OnSurfaceVariant, R.color.m3OnSurfaceVariant));
+        float density = ctx.getResources().getDisplayMetrics().density;
+        float radiusPx = 10.0f * density;
+        int strokePx = Math.max(1, Math.round(density));
+
+        GradientDrawable shape = new GradientDrawable();
+        shape.setShape(GradientDrawable.RECTANGLE);
+        shape.setCornerRadius(radiusPx);
+
+        if (selected) {
+            int fillColor = DAXApplication.resolveSelectedContainerColor(ctx, 0xFF333333, 0xFFD2D2D2);
+            shape.setColor(fillColor);
+            chip.setTextColor(DAXApplication.resolveThemeColor(ctx, R.attr.m3OnPrimaryContainer, R.color.m3OnPrimaryContainer));
+        } else {
+            shape.setColor(Color.TRANSPARENT);
+            int outlineColor = DAXApplication.resolveThemeColor(ctx, R.attr.m3OutlineVariant, R.color.m3OutlineVariant);
+            shape.setStroke(strokePx, outlineColor);
+            chip.setTextColor(DAXApplication.resolveThemeColor(ctx, R.attr.m3OnSurfaceVariant, R.color.m3OnSurfaceVariant));
+        }
+
+        GradientDrawable mask = new GradientDrawable();
+        mask.setShape(GradientDrawable.RECTANGLE);
+        mask.setCornerRadius(radiusPx);
+        mask.setColor(Color.WHITE);
+
+        int rippleColor = DAXApplication.resolveThemeColor(ctx, android.R.attr.colorControlHighlight, R.color.m3OutlineVariant);
+        chip.setBackground(new RippleDrawable(ColorStateList.valueOf(rippleColor), shape, mask));
     }
 
     private void selectAppearanceMode(int mode) {

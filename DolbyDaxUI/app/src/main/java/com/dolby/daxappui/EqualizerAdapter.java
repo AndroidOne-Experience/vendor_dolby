@@ -1,8 +1,6 @@
 package com.dolby.daxappui;
 
 import android.content.Context;
-
-import android.support.v4.content.ContextCompat;
 import android.view.GestureDetector;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
@@ -100,13 +98,9 @@ class EqualizerAdapter extends BaseAdapter implements GestureDetector.OnGestureL
         } else {
             holder = (Holder) view.getTag();
         }
-        if (i == this.mSelectedPreset) {
-            holder.linearLayout.setBackground(ContextCompat.getDrawable(this.mContext, R.drawable.background_with_blue_shadow));
-            holder.imageView.setImageResource(this.imgIdForIeqOn[i]);
-        } else {
-            holder.linearLayout.setBackground(ContextCompat.getDrawable(this.mContext, R.drawable.background_with_shadow));
-            holder.imageView.setImageResource(this.imgIdForIeqOff[i]);
-        }
+        boolean selected = i == this.mSelectedPreset;
+        FragProfilePanel.applyIeqTileBackground(this.mContext, holder.linearLayout, selected);
+        holder.imageView.setImageResource(selected ? this.imgIdForIeqOn[i] : this.imgIdForIeqOff[i]);
         return view;
     }
 
