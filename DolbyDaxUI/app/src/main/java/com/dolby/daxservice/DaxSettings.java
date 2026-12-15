@@ -12,11 +12,18 @@ import org.json.JSONException;
 /** Device-protected, per-user copies of the settings exposed by the DAX UI. */
 final class DaxSettings {
     private static final int SCHEMA_VERSION = 2;
+    private static final int VIRTUALIZER_HEADPHONE = 101;
+    private static final int VIRTUALIZER_SPEAKER = 102;
+    private static final int VOLUME_LEVELER_ENABLE = 103;
     private static final int IEQ_PRESET = 104;
+    private static final int DIALOG_ENHANCEMENT_ENABLE = 105;
+    private static final int GEQ_ENABLE = 106;
     private static final int DIALOG_ENHANCEMENT_AMOUNT = 108;
     private static final int GEQ_BAND_GAINS = 110;
     private static final int[] PARAMETERS = {
-            IEQ_PRESET, DIALOG_ENHANCEMENT_AMOUNT, GEQ_BAND_GAINS
+            VIRTUALIZER_HEADPHONE, VIRTUALIZER_SPEAKER, VOLUME_LEVELER_ENABLE,
+            IEQ_PRESET, DIALOG_ENHANCEMENT_ENABLE, GEQ_ENABLE,
+            DIALOG_ENHANCEMENT_AMOUNT, GEQ_BAND_GAINS
     };
     private static final String KEY_ACTIVE_ROUTE = "active_route";
     private static final String KEY_LAST_NON_SPATIAL_BT = "last_non_spatial_bt_profile";
@@ -92,8 +99,12 @@ final class DaxSettings {
     private void snapshotProfile(DolbyAudioEffect effect, SharedPreferences.Editor editor, int profile) {
         for (int param : PARAMETERS) {
             if (!isPersistedForProfile(profile, param)) continue;
+            if (param == VIRTUALIZER_SPEAKER && effect.isMonoSpeaker()) continue;
             try {
                 int[] values = effect.getDapParameter(profile, param);
+                if (param == GEQ_ENABLE && values.length > 0 && values[0] == 0) {
+                    values[0] = 1;
+                }
                 JSONArray array = new JSONArray();
                 for (int value : values) array.put(value);
                 editor.putString(key(profile, param), array.toString());
@@ -204,15 +215,28 @@ final class DaxSettings {
         for (int profile = 0; profile < count; profile++) {
             for (int param : PARAMETERS) {
                 if (!isPersistedForProfile(profile, param)) continue;
+                if (param == VIRTUALIZER_SPEAKER && effect.isMonoSpeaker()) continue;
                 String key = key(profile, param);
                 String encoded = saved.getString(key, defaults.getString(key, null));
-                if (encoded == null) continue;
+                if (encoded == null) {
+                    if (param == GEQ_ENABLE) {
+                        try {
+                            effect.setDapParameter(profile, GEQ_ENABLE, new int[]{1});
+                        } catch (RuntimeException e) {
+                            Log.w("DaxService", "Cannot enable GEQ for profile " + profile, e);
+                        }
+                    }
+                    continue;
+                }
                 try {
                     JSONArray array = new JSONArray(encoded);
                     int length = param == GEQ_BAND_GAINS ? 20 : 1;
                     if (array.length() != length) continue;
                     int[] values = new int[length];
                     for (int i = 0; i < length; i++) values[i] = array.getInt(i);
+                    if (param == GEQ_ENABLE && values[0] == 0) {
+                        values[0] = 1;
+                    }
                     effect.setDapParameter(profile, param, values);
                 } catch (JSONException | RuntimeException e) {
                     Log.w("DaxService", "Cannot restore " + key, e);
@@ -246,8 +270,16 @@ final class DaxSettings {
     }
 
     private static boolean isPersistedForProfile(int profile, int param) {
-        if (param == GEQ_BAND_GAINS) return true;
-        if (param == DIALOG_ENHANCEMENT_AMOUNT) return profile == 1 || profile == 3;
+        if (param == GEQ_BAND_GAINS
+                || param == GEQ_ENABLE
+                || param == VOLUME_LEVELER_ENABLE
+                || param == VIRTUALIZER_SPEAKER
+                || param == VIRTUALIZER_HEADPHONE) {
+            return true;
+        }
+        if (param == DIALOG_ENHANCEMENT_ENABLE || param == DIALOG_ENHANCEMENT_AMOUNT) {
+            return profile == 1 || profile == 3;
+        }
         return param == IEQ_PRESET && (profile == 2 || profile == 3 || profile == SpatialAudioProfile.ID);
     }
 
