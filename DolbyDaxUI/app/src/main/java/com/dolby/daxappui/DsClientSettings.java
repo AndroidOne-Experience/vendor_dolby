@@ -4,6 +4,7 @@ import com.dolby.dax.SpatialAudioProfile;
 
 import android.util.Log;
 import com.dolby.dax.DolbyAudioEffect;
+import com.dolby.dax.DsParams;
 
 public class DsClientSettings {
     private static final String TAG = "DsClientSettings";
@@ -79,7 +80,14 @@ public class DsClientSettings {
         DolbyAudioEffect dolbyAudioEffect = iDsFragObserver.getDolbyAudioEffect();
         if (dolbyAudioEffect == null) return false;
         try {
-            return dolbyAudioEffect.isGeqEnabled(i);
+            if (dolbyAudioEffect.isGeqEnabled(i)) {
+                return true;
+            }
+            if (dolbyAudioEffect.hasControl()) {
+                dolbyAudioEffect.setDapParameter(DsParams.GraphicEqualizerEnable.toInt(), new int[]{1});
+                return dolbyAudioEffect.isGeqEnabled(i);
+            }
+            return false;
         } catch (Exception e) {
             Log.e(TAG, "Error in getGraphicEqualizerOn", e);
             return false;
